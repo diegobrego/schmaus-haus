@@ -103,8 +103,79 @@
     background: var(--danger); color: #fff; border-radius: var(--radius);
   }
 
+  /* Cookbook / Shopping list switch */
+  #tabs {
+    display: flex; gap: .25rem; max-width: 760px; margin: 1rem auto 0; padding: 0 1.25rem;
+  }
+  #tabs a {
+    flex: 1; text-align: center; padding: .55rem .5rem; border-radius: var(--radius);
+    color: var(--muted); text-decoration: none; font-weight: 600; border: 1px solid transparent;
+  }
+  #tabs a.active { background: var(--card); color: var(--ink); border-color: var(--line); }
+  #list-count:not(:empty) {
+    display: inline-block; min-width: 1.4em; padding: 0 .4em; margin-left: .2rem; border-radius: 1em;
+    background: var(--accent); color: #fff; font-size: .8rem; line-height: 1.4em;
+  }
+
+  /* Shopping list */
+  .section {
+    margin: 1.5rem 0 .6rem; color: var(--muted);
+    font: 600 .78rem/1 var(--sans); letter-spacing: .07em; text-transform: uppercase;
+  }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: .5rem; }
+  .tile {
+    position: relative; aspect-ratio: 1; padding: .4rem; border: none; border-radius: var(--radius);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem;
+    text-align: center; line-height: 1.2; overflow: hidden;
+    background: var(--accent); color: #fff; user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none; touch-action: manipulation;
+  }
+  .tile:hover { filter: brightness(1.06); }
+  .tile .icon { font-size: 2rem; line-height: 1.1; }
+  .tile .letter {
+    width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(255,255,255,.25); font: 600 1.3rem/1 var(--serif);
+  }
+  .tile .name { font-weight: 600; font-size: .9rem; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tile .spec { font-size: .75rem; opacity: .85; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tile.done { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .tile.done .letter { background: var(--line); }
+  .tile.done .spec { color: var(--muted); }
+  .tile.new { background: var(--card); color: var(--accent); border: 2px dashed var(--accent); }
+  .tile.new .letter { background: var(--line); }
+  .tile .badge {
+    position: absolute; top: .3rem; right: .35rem; font-size: .7rem; opacity: .9;
+  }
+  .tile.ticked { animation: tick .35s ease-out forwards; }
+  @keyframes tick { to { transform: scale(.8); opacity: 0; } }
+  .hint-line { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 2rem; }
+
+  dialog {
+    width: min(420px, calc(100% - 2rem)); padding: 1.25rem; border: 1px solid var(--line);
+    border-radius: var(--radius); background: var(--card); color: var(--ink);
+  }
+  dialog::backdrop { background: rgba(43, 36, 32, .4); }
+  dialog h2 { margin: 0 0 .5rem; font: 600 1.4rem/1.2 var(--serif); }
+  dialog label { display: block; margin: .9rem 0 .3rem; font-weight: 600; font-size: .9rem; }
+  dialog select {
+    font: inherit; width: 100%; padding: .55rem .7rem; color: inherit;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  }
+  dialog .who { color: var(--muted); font-size: .85rem; margin: .9rem 0 0; }
+  dialog .actions { margin-top: 1.25rem; }
+
+  #toast {
+    position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%);
+    max-width: calc(100% - 2rem); padding: .5rem .6rem .5rem 1rem;
+    display: flex; align-items: center; gap: .75rem;
+    background: var(--ink); color: #fff; border-radius: var(--radius);
+  }
+  #toast button { background: none; border: none; color: #f3c3a8; font-weight: 600; }
+
   @media print {
-    header, .actions, .toolbar { display: none !important; }
+    header, #tabs, .actions, .toolbar { display: none !important; }
     body { background: #fff; }
   }
 </style>
@@ -118,6 +189,11 @@
     <button id="signout" class="link">Sign out</button>
   </div>
 </header>
+
+<nav id="tabs" hidden>
+  <a href="#book" id="tab-book">📖 Cookbook</a>
+  <a href="#list" id="tab-list">🛒 Shopping list<span id="list-count"></span></a>
+</nav>
 
 <main>
   <section id="view-loading" class="center">Loading…</section>
@@ -176,15 +252,60 @@
       </div>
     </form>
   </section>
+  <section id="view-list" hidden>
+    <form id="add-form" class="toolbar">
+      <input id="add-input" placeholder="Add an item, e.g. 2 l Milch" aria-label="Add an item"
+             autocomplete="off" enterkeyhint="done">
+      <button type="submit" class="primary">Add</button>
+    </form>
+    <div id="suggest" hidden>
+      <h2 class="section">Tap to add</h2>
+      <div id="suggest-tiles" class="tiles"></div>
+    </div>
+    <div id="shop-body">
+      <p id="shop-off" class="center" hidden>
+        The shopping list isn't switched on in the database yet.
+        Add the <code>shoppingItems</code> lines to your Firestore rules (see README), then reload.
+      </p>
+      <p id="shop-empty" class="center" hidden>Nothing to buy right now. 🎉</p>
+      <div id="shop-groups"></div>
+      <div id="recent-box" hidden>
+        <h2 class="section">Recently bought</h2>
+        <div id="recent" class="tiles"></div>
+      </div>
+      <p class="hint-line">Tap an item when it's in the basket. Long-press it to change the amount or aisle.</p>
+    </div>
+  </section>
 </main>
 
+<dialog id="item-dialog">
+  <form id="item-form" method="dialog">
+    <h2>Item details</h2>
+    <label for="i-name">Name</label>
+    <input id="i-name" required maxlength="100" autocomplete="off">
+    <label for="i-spec">Amount or note <span class="hint">optional</span></label>
+    <input id="i-spec" maxlength="100" placeholder="2 kg, the organic one…" autocomplete="off">
+    <label for="i-aisle">Aisle</label>
+    <select id="i-aisle"></select>
+    <p class="who" id="i-who"></p>
+    <div class="actions">
+      <button type="button" class="danger" id="i-delete">Remove</button>
+      <span>
+        <button type="button" id="i-cancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </span>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden><span id="toast-text"></span><button id="toast-action" hidden></button></div>
 <div id="error" role="alert" hidden></div>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-  import { getFirestore, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp }
+  import { getFirestore, collection, doc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp }
     from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
   // This config is not a secret: it only says which Firebase project to talk to.
@@ -202,13 +323,16 @@
   const auth = getAuth(app);
   const db = getFirestore(app);
   const recipesRef = collection(db, "recipes");
+  const shopRef = collection(db, "shoppingItems");
 
   const FIELDS = ["title", "category", "servings", "time", "ingredients", "steps", "notes"];
-  const VIEWS = ["loading", "signedout", "denied", "book", "recipe", "form"];
+  const VIEWS = ["loading", "signedout", "denied", "book", "recipe", "form", "list"];
   const OTHER = "Other";
 
   let recipes = [];
-  let stopListening = null;
+  let items = [];         // every shopping item ever used; done = already bought
+  let shopOff = false;    // true while the database rules don't allow the shopping list yet
+  let stopListening = [];
   let loaded = false;
   let openId = null;     // recipe shown in the recipe view
   let editingId = null;  // recipe in the form; null while adding a new one
@@ -222,6 +346,9 @@
   function show(view) {
     current = view;
     for (const v of VIEWS) $("view-" + v).hidden = v !== view;
+    $("tabs").hidden = !["book", "recipe", "form", "list"].includes(view);
+    $("tab-list").classList.toggle("active", view === "list");
+    $("tab-book").classList.toggle("active", view !== "list");
     window.scrollTo(0, 0);
   }
 
@@ -278,6 +405,9 @@
       openForm();
     } else if (page === "edit" && exists) {
       openForm(id);
+    } else if (page === "list") {
+      renderShop();
+      show("list");
     } else {
       show("book");
     }
@@ -302,9 +432,10 @@
   $("denied-signout").onclick = () => signOut(auth);
 
   onAuthStateChanged(auth, (user) => {
-    if (stopListening) stopListening();
-    stopListening = null;
+    stopListening.forEach((stop) => stop());
+    stopListening = [];
     recipes = [];
+    items = [];
     loaded = false;
     openId = editingId = null;
 
@@ -315,7 +446,7 @@
     show("loading");
 
     // Live view of the recipes collection. The security rules refuse this for anyone not on the list.
-    stopListening = onSnapshot(recipesRef, (snap) => {
+    stopListening.push(onSnapshot(recipesRef, (snap) => {
       recipes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byTitle);
       renderList();
       if (!loaded) {
@@ -333,7 +464,18 @@
       } else {
         showError(err);
       }
-    });
+    }));
+
+    // Live view of the shopping list, shared by everyone on the guest list.
+    stopListening.push(onSnapshot(shopRef, (snap) => {
+      shopOff = false;
+      items = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+      renderShop();
+    }, (err) => {
+      shopOff = err.code === "permission-denied";
+      if (!shopOff) showError(err);
+      renderShop();
+    }));
   });
 
   // ---------- recipe list ----------
@@ -459,6 +601,277 @@
     } finally {
       $("save").disabled = false;
       $("save").textContent = "Save recipe";
+    }
+  };
+
+  // ---------- shopping list ----------
+  // One document per item name in "shoppingItems". Ticking an item off keeps the document
+  // (done: true), which is what feeds "Recently bought" and the suggestions while typing.
+
+  // Aisles in roughly the order you walk through a German supermarket.
+  const AISLES = ["Obst & Gemüse", "Brot & Gebäck", "Milch & Käse", "Fleisch & Fisch",
+    "Nudeln, Reis & Getreide", "Vorrat & Konserven", "Gewürze & Backen", "Tiefkühl",
+    "Süßes & Snacks", "Getränke", "Haushalt", "Pflege", "Sonstiges"];
+  const OTHER_AISLE = AISLES.length - 1;
+
+  // Emoji, aisle number, and words that point to it. A word matches anywhere in the item name
+  // ("Hühnerbrühe" contains "brühe"); words starting with "=" must be a whole word ("Ei"),
+  // words starting with "-" must end a word ("Rapsöl"). The longest matching word wins.
+  const CATALOG = [
+    ["🍎", 0, "apfel|äpfel|apple"], ["🍌", 0, "banane|banana"], ["🍋", 0, "zitrone|limette|lemon|=lime"],
+    ["🍊", 0, "orange|mandarine|clementine"], ["🍓", 0, "erdbeer|beere|berry|berries"],
+    ["🍇", 0, "traube|grape"], ["🍐", 0, "birne|=pear|pears"], ["🍑", 0, "pfirsich|nektarine|aprikose|peach|apricot"],
+    ["🍍", 0, "ananas|pineapple"], ["🥝", 0, "kiwi"], ["🍉", 0, "melone|melon"], ["🥑", 0, "avocado"],
+    ["🍅", 0, "tomate|tomato"], ["🥒", 0, "gurke|zucchini|cucumber|courgette"],
+    ["🥕", 0, "karotte|möhre|carrot"], ["🧅", 0, "zwiebel|schalotte|lauch|porree|onion|shallot|=leek"],
+    ["🧄", 0, "knoblauch|garlic"], ["🥔", 0, "kartoffel|potato"],
+    ["🫑", 0, "paprika|=pepper|peppers|=chili|chilis|peperoni"],
+    ["🥦", 0, "brokkoli|broccoli|blumenkohl|cauliflower|=kohl|rotkohl|weißkohl|rosenkohl|cabbage"],
+    ["🥬", 0, "salat|spinat|lettuce|spinach|rucola|mangold|=kale|sellerie|celery|fenchel|spargel|asparagus"],
+    ["🍄", 0, "pilz|champignon|mushroom"], ["🌽", 0, "=mais|=corn"], ["🍆", 0, "aubergine|eggplant"],
+    ["🎃", 0, "kürbis|pumpkin|squash"], ["🫚", 0, "ingwer|ginger"],
+    ["🌿", 0, "petersilie|basilikum|koriander|schnittlauch|=dill|minze|rosmarin|thymian|kräuter|herbs|parsley|basil|cilantro|=mint"],
+    ["🫛", 0, "erbse|=peas|grüne bohnen"],
+    ["🍞", 1, "brot|toast|bread|brötchen|semmel|baguette|croissant|=wrap|wraps|tortilla|brezel"],
+    ["🥛", 2, "milch|=milk|sahne|=cream|schmand|crème fraîche|creme fraiche|saure sahne"],
+    ["🧀", 2, "käse|cheese|parmesan|mozzarella|feta|gouda|ricotta|mascarpone|halloumi"],
+    ["🧈", 2, "butter"], ["🥚", 2, "=ei|=eier|=egg|=eggs"], ["🥣", 2, "joghurt|jogurt|yoghurt|yogurt|quark|skyr"],
+    ["🥩", 3, "fleisch|=rind|rinder|steak|hackfleisch|=hack|schwein|lamm|=beef|=pork|mince|gulasch|schnitzel"],
+    ["🍗", 3, "hähnchen|=huhn|hühnchen|chicken|=pute|putenbrust|turkey"],
+    ["🥓", 3, "speck|bacon|schinken|=ham|salami|wurst|chorizo|sausage|würstchen"],
+    ["🐟", 3, "fisch|lachs|=fish|salmon|=tuna|forelle|kabeljau"], ["🦐", 3, "garnele|shrimp|prawn"],
+    ["🍝", 4, "nudel|pasta|spaghetti|penne|lasagne|tagliatelle|fusilli|noodle|gnocchi"],
+    ["🍚", 4, "=reis|basmati|=rice|risotto"],
+    ["🌾", 4, "couscous|bulgur|quinoa|haferflocken|=oats|müsli|muesli|cornflakes|polenta|grieß"],
+    ["🥫", 5, "dose|passata|tomatenmark|kichererbse|linse|lentil|chickpea|brühe|=fond|=stock|broth|kokosmilch|=bohnen|=beans|kidneybohnen"],
+    ["🫒", 5, "-öl|=oil|olive|essig|vinegar|senf|mustard|ketchup|mayo|sojasauce|=soy|pesto"],
+    ["🥜", 5, "nüsse|=nuss|mandel|=nuts|almond|erdnuss|peanut|cashew|walnuss"],
+    ["🍯", 5, "honig|honey|marmelade|konfitüre|=jam|nutella|sirup|syrup"],
+    ["🧂", 6, "=salz|=salt|pfeffer|gewürz|zimt|kümmel|curry|muskat|oregano|paprikapulver|chiliflocken|cumin|cinnamon|vanille|vanilla|lorbeer"],
+    ["🧁", 6, "mehl|flour|zucker|sugar|backpulver|=hefe|yeast|natron|stärke|kakao|cocoa|kuvertüre|puderzucker"],
+    ["🧊", 7, "tiefkühl|=tk|frozen|=eis|eiscreme|ice cream|pizza|fischstäbchen"],
+    ["🍫", 8, "schokolade|chocolate|=chips|keks|cookie|gummibär|süßigkeit|snack|cracker"],
+    ["🧃", 9, "saft|juice|limo|=cola|sprudel"], ["💧", 9, "wasser|water"], ["🍺", 9, "=bier|=beer"],
+    ["🍷", 9, "=wein|weißwein|rotwein|=wine|sekt"], ["☕", 9, "kaffee|coffee|=tee|=tea|espresso"],
+    ["🧻", 10, "klopapier|toilettenpapier|küchenrolle|küchenpapier|taschentücher|toilet paper|paper towel"],
+    ["🧽", 10, "spülmittel|schwamm|putzmittel|reiniger|müllbeutel|müllsack|alufolie|frischhaltefolie|backpapier|waschmittel|spülmaschinentabs|detergent|sponge|batterie"],
+    ["🧴", 11, "shampoo|duschgel|seife|=soap|zahnpasta|toothpaste|=deo|handcreme|sonnencreme|rasier"],
+    ["🪥", 11, "zahnbürste|zahnseide|toothbrush"], ["👶", 11, "windeln|diaper"],
+  ].map(([icon, aisle, words]) => ({ icon, aisle, words: words.split("|") }));
+
+  const keyOf = (name) => name.trim().toLowerCase().replace(/\s+/g, " ");
+  // Firestore ids can't contain "/", so the id is the name, percent-encoded.
+  const idOf = (name) => "i_" + encodeURIComponent(keyOf(name)).replace(/\./g, "%2E");
+
+  function lookup(name) {
+    const text = keyOf(name);
+    const words = text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    let best = null, bestLen = 0;
+    for (const entry of CATALOG) {
+      for (const w of entry.words) {
+        const word = w.replace(/^[=-]/, "");
+        const hit = w[0] === "=" ? words.includes(word)
+          : w[0] === "-" ? words.some((x) => x.endsWith(word))
+          : text.includes(word);
+        if (hit && word.length > bestLen) { best = entry; bestLen = word.length; }
+      }
+    }
+    return best;
+  }
+
+  // Splits "250 g Linsen" or "2 Zehen Knoblauch, gehackt" into { name: "Linsen", spec: "250 g" }.
+  const NUM = String.raw`(?:\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?\s*[½¼¾⅓⅔]?|[½¼¾⅓⅔])`;
+  const UNITS = "kg|g|gr|mg|ml|cl|dl|l|ltr|liter|el|tl|msp|prisen?|pck|päckchen|packung(?:en)?|dosen?|bund|stück|stk|zehen?|scheiben?|becher|gläser|glas|tassen?|handvoll|zweige?|blätter|blatt|cups?|tbsp|tsp|oz|lbs?|pinch(?:es)?|cans?|cloves?|slices?|bunch(?:es)?|handfuls?|pieces?|packs?";
+  const LEADING = new RegExp(String.raw`^(?:ca\.?|etwa|about|approx\.?)?\s*(${NUM}(?:\s*[-–]\s*${NUM})?)\s*(?:(${UNITS})\.?(?=\s|$))?\s*(?:of\s+|von\s+)?(.*)$`, "iu");
+  const TRAILING = new RegExp(String.raw`^(.+?)\s+(${NUM}\s*(?:(?:${UNITS})\.?)?)$`, "iu");
+
+  function parseItem(line) {
+    let text = line.trim(), spec = "";
+    let m = text.match(LEADING);
+    if (m && m[3]) {
+      spec = [m[1].trim(), m[2]].filter(Boolean).join(" ");
+      text = m[3];
+    } else if ((m = text.match(TRAILING))) {
+      text = m[1]; spec = m[2].trim();
+    }
+    // Drop "gewürfelt" after a comma and anything in brackets: they're about cooking, not buying.
+    const name = text.replace(/\([^)]*\)/g, "").split(",")[0].replace(/\s+/g, " ").trim() || line.trim();
+    return { name: name.charAt(0).toUpperCase() + name.slice(1), spec };
+  }
+
+  const openItems = () => items.filter((i) => !i.done);
+  const itemByKey = (name) => items.find((i) => i.id === idOf(name));
+  const millis = (t) => t?.toMillis?.() ?? 0;
+  const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+
+  // Adds items, or puts them back on the list. An amount for an item that's already
+  // on the list gets added to the one there ("200 g + 100 g") rather than making a second tile.
+  async function addItems(list, recipeTitle = null) {
+    const user = auth.currentUser;
+    const who = user.displayName || user.email;
+    const batch = writeBatch(db);
+    const seen = new Map();
+    for (const { name, spec } of list) {
+      const id = idOf(name);
+      const old = seen.get(id) || items.find((i) => i.id === id);
+      const stillOpen = old && !old.done;
+      const specs = [stillOpen && old.spec, spec].filter(Boolean);
+      const data = {
+        name: stillOpen ? old.name : name,
+        spec: specs.join(" + "),
+        aisle: old?.aisle ?? lookup(name)?.aisle ?? OTHER_AISLE,
+        done: false,
+        addedBy: who,
+        addedAt: serverTimestamp(),
+        recipe: recipeTitle || (stillOpen && old.recipe) || null,
+      };
+      seen.set(id, data);
+      batch.set(doc(db, "shoppingItems", id), data, { merge: true });
+    }
+    await batch.commit();
+  }
+
+  function tile(item, { kind = "open", onclick, badge } = {}) {
+    const hit = lookup(item.name);
+    const node = el("button", { type: "button", className: "tile" + (kind === "open" ? "" : " " + kind), onclick },
+      hit ? el("span", { className: "icon", textContent: hit.icon })
+        : el("span", { className: "letter", textContent: item.name.charAt(0).toUpperCase() }),
+      el("span", { className: "name", textContent: item.name }),
+      item.spec && el("span", { className: "spec", textContent: item.spec }),
+      badge && el("span", { className: "badge", textContent: badge }));
+    node.title = [item.name, item.spec, item.addedBy && `added by ${item.addedBy}`,
+      item.recipe && `for ${item.recipe}`].filter(Boolean).join(" · ");
+    if (item.id) node.oncontextmenu = (e) => { e.preventDefault(); openItem(item.id); };
+    return node;
+  }
+
+  function renderShop() {
+    const open = openItems();
+    $("list-count").textContent = open.length || "";
+    if (current !== "list" && !location.hash.startsWith("#list")) return;
+
+    $("shop-off").hidden = !shopOff;
+    $("shop-empty").hidden = shopOff || open.length > 0;
+
+    const groups = new Map();
+    for (const item of open) {
+      const a = AISLES[item.aisle] ? item.aisle : OTHER_AISLE;
+      if (!groups.has(a)) groups.set(a, []);
+      groups.get(a).push(item);
+    }
+    $("shop-groups").replaceChildren(...[...groups.keys()].sort((a, b) => a - b).map((a) =>
+      el("div", {},
+        el("h2", { className: "section", textContent: AISLES[a] }),
+        el("div", { className: "tiles" }, ...groups.get(a).sort(byName).map((item) =>
+          tile(item, { onclick: (e) => tickOff(item, e.currentTarget) }))))));
+
+    const recent = items.filter((i) => i.done).sort((a, b) => millis(b.doneAt) - millis(a.doneAt)).slice(0, 24);
+    $("recent-box").hidden = recent.length === 0;
+    $("recent").replaceChildren(...recent.map((item) =>
+      tile(item, { kind: "done", onclick: () => addItems([{ name: item.name, spec: "" }]).catch(showError) })));
+
+    renderSuggestions();
+  }
+
+  async function tickOff(item, node) {
+    node.classList.add("ticked");
+    try {
+      await updateDoc(doc(db, "shoppingItems", item.id), { done: true, doneAt: serverTimestamp() });
+    } catch (err) {
+      node.classList.remove("ticked");
+      showError(err);
+    }
+  }
+
+  // While typing: the typed item first, then things you've bought before that match.
+  function renderSuggestions() {
+    const text = $("add-input").value.trim();
+    $("suggest").hidden = !text;
+    $("shop-body").hidden = !!text;
+    if (!text) return;
+    const typed = parseItem(text);
+    const q = keyOf(typed.name);
+    const known = items.filter((i) => keyOf(i.name).includes(q) && i.id !== idOf(typed.name))
+      .sort((a, b) => (a.done - b.done) || byName(a, b)).slice(0, 23);
+    const exact = itemByKey(typed.name);
+    const pick = (entry) => () => {
+      $("add-input").value = "";
+      renderSuggestions();
+      $("add-input").focus();
+      addItems([entry]).catch(showError);
+    };
+    $("suggest-tiles").replaceChildren(
+      tile({ ...typed, name: exact?.name || typed.name }, {
+        kind: exact && !exact.done ? "open" : "new",
+        badge: exact && !exact.done ? "on list" : "",
+        onclick: pick(typed) }),
+      ...known.map((item) => tile(item, {
+        kind: item.done ? "done" : "open", badge: item.done ? "" : "on list",
+        onclick: pick({ name: item.name, spec: typed.spec }) })));
+  }
+
+  $("add-input").oninput = renderSuggestions;
+  $("add-form").onsubmit = (e) => {
+    e.preventDefault();
+    const text = $("add-input").value.trim();
+    if (!text) return;
+    $("add-input").value = "";
+    renderSuggestions();
+    addItems([parseItem(text)]).catch(showError);
+  };
+
+  // ---------- item details (long-press) ----------
+
+  const dialog = $("item-dialog");
+  let dialogId = null;
+  $("i-aisle").replaceChildren(...AISLES.map((a, i) => el("option", { value: i, textContent: a })));
+
+  function openItem(id) {
+    const item = items.find((i) => i.id === id);
+    if (!item) return;
+    dialogId = id;
+    $("i-name").value = item.name;
+    $("i-spec").value = item.spec || "";
+    $("i-aisle").value = AISLES[item.aisle] ? item.aisle : OTHER_AISLE;
+    const when = item.addedAt?.toDate?.();
+    $("i-who").textContent = [item.addedBy && `Added by ${item.addedBy}` + (when ? ` on ${when.toLocaleDateString()}` : ""),
+      item.recipe && `for ${item.recipe}`].filter(Boolean).join(", ");
+    $("i-delete").textContent = item.done ? "Forget item" : "Remove";
+    // An extra history entry, so the phone's back button closes the dialog instead of leaving the list.
+    history.pushState({ dialog: true }, "", location.hash);
+    dialog.showModal();
+  }
+
+  function closeItem() {
+    if (!dialog.open) return;
+    dialog.close();
+    if (history.state?.dialog) history.back();
+  }
+  window.addEventListener("popstate", () => dialog.open && dialog.close());
+  dialog.addEventListener("cancel", (e) => { e.preventDefault(); closeItem(); });
+  $("i-cancel").onclick = closeItem;
+
+  $("i-delete").onclick = async () => {
+    const id = dialogId;
+    closeItem();
+    try { await deleteDoc(doc(db, "shoppingItems", id)); } catch (err) { showError(err); }
+  };
+
+  $("item-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const old = items.find((i) => i.id === dialogId);
+    const name = $("i-name").value.trim();
+    if (!old || !name) return;
+    closeItem();
+    const data = { ...old, name, spec: $("i-spec").value.trim(), aisle: Number($("i-aisle").value) };
+    delete data.id;
+    try {
+      const batch = writeBatch(db);
+      if (idOf(name) !== old.id) batch.delete(doc(db, "shoppingItems", old.id)); // renamed
+      batch.set(doc(db, "shoppingItems", idOf(name)), data);
+      await batch.commit();
+    } catch (err) {
+      showError(err);
     }
   };
 </script>
