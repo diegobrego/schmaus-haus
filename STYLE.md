@@ -23,15 +23,16 @@ All the values below exist as CSS variables at the top of `index.html`. **Use th
 | `--accent` | tomato `#ff6b45` | `#ff7a57` | main action, shopping tiles, first folder colour |
 | `--accent-2` | periwinkle `#7d86ff` | `#8f97ff` | second colour: favourites, headings' blobs, to-dos, focus rings |
 | `--lime` | `#c8f25c` | same | "selected / active / done": active menu item, picked chips, ticked boxes |
-| `--sun` | `#ffd23f` | same | counters and badges, the cookbook |
+| `--sun` | `#ffd23f` | same | counters and badges, the meal plan |
+| `--berry` | `#ff9ccf` | same | the cookbook |
 | `--danger` | `#e23b4e` | `#ff6b7a` | overdue, delete |
 | `--soft` / `--soft-2` | light tomato / light periwinkle | dark versions | quiet highlight backgrounds |
 | `--on-accent` | `#231d3a` | `#17142a` | text and doodles **on** tomato, periwinkle, lime and sun |
 
 Rules:
 - On a bright colour block (tomato, periwinkle, lime, sun) text and icons are always `--on-accent` (dark), never white.
-- Lime means "chosen / on / done". Don't use it for anything else.
-- Each page has its colour: Einkauf = tomato, Aufgaben = periwinkle, Kochidee = lime, Kochbuch = sun. New pages pick one and use it on their home card and icon blob.
+- Lime means "chosen / on / done" (and the Kochidee card). Don't use it for anything else.
+- Each page has its colour, used on its home card's icon blob: Einkaufsliste = tomato, Wochenplan = sun, Aufgaben = periwinkle, Kochbuch = berry, Kochidee = lime. A new page reuses one of these (pick the one least used next to it) rather than adding a new bright colour.
 - Use at most two bright colours next to each other; the cream/card background does the rest.
 
 ## 3. Typography
@@ -55,7 +56,7 @@ Rules:
 
 - Icons are simple **two-colour line doodles**: a 24×24 `viewBox`, `fill="none"`, `stroke="currentColor"`, round caps and joins, stroke width 2 (1.6 in the source is bumped to 2 by CSS). One colour is the line, the other is the block it sits on.
 - Add new icons next to the existing sets (`DOODLES`, `KIND_ICONS`, `NAV_ICONS`) and draw them the same way. No icon fonts, no image files, no copied artwork.
-- The mascot is our smiling pot (`MASCOT`). It appears in the header, on the sign-in, loading and home screens. Put it on new empty or welcome screens with `<span class="mascot hero"></span>`; don't redraw it.
+- The mascot is our smiling pot (`MASCOT`). It appears in the header and on the sign-in, loading and home screens. Put it on new empty or welcome screens with `<span class="mascot hero"></span>`; don't redraw it.
 - Emoji are not icons. Use a doodle where a picture stands for something.
 
 ## 6. Motion
@@ -73,9 +74,13 @@ Rules:
 
 ## 8. Layout and navigation
 
-- The main menu is the floating bar at the bottom (`#tabs`): Start, Kochbuch, Einkauf, Aufgaben. A new page gets a menu button (doodle icon + short German label, max. one word) **and** a card on the home screen that sums up what matters right now.
-- Things pinned to the bottom (add bar, pick bar, toasts) sit above the menu, not behind it.
-- Every screen has its own `#hash` address, so the phone's back button works.
+Schmaus Haus is a website with pages, not a phone app with a fixed tab bar, so it can keep growing.
+
+- **Main menu** (`#tabs` in the header) is built from the `PAGES` list in the script. On wide screens (1000px and up) it's a row of pill links in the header; on phones and small windows the **Menü** button opens it as a drop-down with an icon, a name and a one-line description per page, plus the account and sign-out.
+- **Adding a page:** one line in `PAGES` (id, doodle icon, optional counter), the strings `nav<Id>` and `nav<Id>Desc` in both languages, a doodle in `NAV_ICONS`, a `view-<id>` section with its `#<id>` route, and a card on the home screen (`renderHome`) that sums up what matters right now.
+- **Start** (`#home`) is the front page: a greeting with the mascot and one card per page. It's where you land after signing in and when you tap the logo.
+- Page content is at most 760px wide and centred. Things pinned to the bottom (add bar, pick bar, toasts) float above the content with the same outline and shadow as cards.
+- Every screen has its own `#hash` address, so the browser's back button and bookmarks work.
 
 ## Checklist for a new feature
 
@@ -85,4 +90,4 @@ Rules:
 - [ ] Doodle icon in the two-colour line style
 - [ ] Looks right in light and dark mode, on a phone (390px) and on a computer
 - [ ] Works with reduced motion
-- [ ] New page: menu button + home card
+- [ ] New page: entry in `PAGES` with name and description + home card

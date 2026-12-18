@@ -44,32 +44,44 @@ Then paste the file into **Firestore Database → Rules** and click **Publish**.
 
 Favourites are stored on the recipe itself (`favourite: true`), so they need no rule change, unless your recipes block limits which fields a recipe may have.
 
-## Switching on the to-do list
+## Switching on the meal plan and the to-do list
 
-The shared to-do list (appointments, repairs, paperwork) uses a third collection, `todos`. Add a block for it next to the others in `firestore.rules`, again with the **same condition** as your recipes block. The whole file then looks like this (keep your own emails, or your own condition if it differs):
+The weekly meal plan (🗓 Wochenplan) uses the collection `mealPlan` and the shared to-do list (appointments, repairs, paperwork) uses `todos`. Add a block for each next to the others in `firestore.rules`, with the **same condition** as your recipes block. The whole file then looks like this (put your own emails in, in lowercase):
 
 ```
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isFamily() {
+
+    function isGuest() {
       return request.auth != null
-        && request.auth.token.email in ["diego@example.com", "anna@example.com"];
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'you@gmail.com',
+          'partner@gmail.com'
+        ];
     }
-    match /recipes/{recipe} {
-      allow read, write: if isFamily();
+
+    match /recipes/{recipeId} {
+      allow read, write: if isGuest();
     }
-    match /shoppingItems/{item} {
-      allow read, write: if isFamily();
+
+    match /shoppingItems/{itemId} {
+      allow read, write: if isGuest();
     }
-    match /todos/{task} {
-      allow read, write: if isFamily();
+
+    match /mealPlan/{entryId} {
+      allow read, write: if isGuest();
+    }
+
+    match /todos/{taskId} {
+      allow read, write: if isGuest();
     }
   }
 }
 ```
 
-Paste it into **Firestore Database → Rules** and click **Publish**. Until then the rest of the app works as before and the to-do tab says it isn't switched on yet.
+Paste it into **Firestore Database → Rules** and click **Publish**. Until then the rest of the app works as before, and the meal plan and to-do tabs say they aren't switched on yet.
 
 Who a task can be for (Diego, Anna or both) is set in `PEOPLE` near the top of the to-do section in `index.html`.
 
@@ -118,6 +130,18 @@ Collection `shoppingItems`, one document per item name. Ticking an item off keep
 | `doneAt` | when it was ticked off |
 | `recipe` | Linsensuppe, when it came from a recipe |
 | `count` | how often it has been put on the list (feeds "Most selected") |
+
+## What a meal plan entry looks like in the database
+
+Collection `mealPlan`, one document per day and meal, with the id `<date>_<meal>`, such as `2026-12-21_dinner`. Clearing a meal deletes its document.
+
+| Field | Example |
+|---|---|
+| `date` | 2026-12-21 |
+| `slot` | `breakfast`, `lunch` or `dinner` |
+| `recipeId` | id of the recipe, or `null` for your own text like "Reste" |
+| `title` | Linsensuppe (the recipe's name when it was planned, or your own text) |
+| `addedBy`, `addedAt` | who planned it, and when |
 
 ## What a task looks like in the database
 
