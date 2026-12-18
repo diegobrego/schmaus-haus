@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schmaus Haus</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍲</text></svg>">
+<style>
+  :root {
+    --bg: #faf6ef;
+    --card: #ffffff;
+    --ink: #2b2420;
+    --muted: #7a6e66;
+    --line: #e7ddd0;
+    --accent: #b4532a;
+    --danger: #a4262c;
+    --radius: 10px;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); }
+
+  header {
+    position: sticky; top: 0; z-index: 1;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: .9rem 1.25rem; background: var(--card); border-bottom: 1px solid var(--line);
+  }
+  header h1 { margin: 0; font: 600 1.5rem/1.2 var(--serif); }
+  header h1 a { color: inherit; text-decoration: none; }
+  #userbox { display: flex; align-items: center; gap: .75rem; font-size: .85rem; color: var(--muted); min-width: 0; }
+  header h1, #signout { white-space: nowrap; }
+  #useremail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 480px) {
+    header h1 { font-size: 1.3rem; }
+    #useremail { display: none; }
+  }
+
+  main { max-width: 760px; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
+  .center { text-align: center; padding: 3rem 1rem; }
+
+  button {
+    font: inherit; cursor: pointer; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: var(--radius); padding: .5rem .9rem;
+  }
+  button:hover { border-color: var(--muted); }
+  button:disabled { opacity: .6; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.danger { color: var(--danger); }
+  button.link { border: none; background: none; padding: .25rem 0; color: var(--accent); }
+
+  input, textarea {
+    font: inherit; color: inherit; width: 100%; padding: .55rem .7rem;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  textarea { resize: vertical; min-height: 4.5rem; }
+
+  .toolbar { display: flex; gap: .75rem; margin-bottom: .5rem; }
+  .toolbar button { white-space: nowrap; }
+
+  .group h2 {
+    margin: 1.5rem 0 .5rem; color: var(--muted);
+    font: 600 .78rem/1 var(--sans); letter-spacing: .07em; text-transform: uppercase;
+  }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  .list button {
+    width: 100%; text-align: left; padding: .8rem 1rem;
+    display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+  }
+  .list .title { font: 600 1.1rem/1.3 var(--serif); }
+  .list .meta { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+
+  .actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
+  .actions span { display: flex; gap: .5rem; }
+
+  .recipe h2 { margin: .75rem 0 .25rem; font: 600 2rem/1.2 var(--serif); }
+  .facts { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; color: var(--muted); }
+  .recipe h3 {
+    margin: 1.75rem 0 .5rem; padding-bottom: .35rem; border-bottom: 1px solid var(--line);
+    font: 600 1.15rem var(--serif);
+  }
+  .recipe ul, .recipe ol { padding-left: 1.4rem; }
+  .recipe li { margin: .3rem 0; }
+  .recipe ol li { margin: .65rem 0; }
+  .notes { white-space: pre-wrap; }
+  .byline { margin-top: 2.5rem; color: var(--muted); font-size: .85rem; }
+
+  form h2 { font: 600 1.6rem/1.2 var(--serif); margin: .25rem 0 0; }
+  form label { display: block; margin: 1rem 0 .35rem; font-weight: 600; font-size: .9rem; }
+  form .hint { font-weight: 400; color: var(--muted); }
+  .row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: .75rem; }
+  @media (max-width: 560px) {
+    .row { grid-template-columns: 1fr 1fr; }
+    .row > :first-child { grid-column: 1 / -1; }
+  }
+
+  #error {
+    position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%);
+    max-width: calc(100% - 2rem); padding: .6rem 1rem;
+    background: var(--danger); color: #fff; border-radius: var(--radius);
+  }
+
+  @media print {
+    header, .actions, .toolbar { display: none !important; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><a href="#" id="home">Schmaus Haus</a></h1>
+  <div id="userbox" hidden>
+    <span id="useremail"></span>
+    <button id="signout" class="link">Sign out</button>
+  </div>
+</header>
+
+<main>
+  <section id="view-loading" class="center">Loading…</section>
+
+  <section id="view-signedout" class="center" hidden>
+    <p>Our family recipe book. Sign in to open it.</p>
+    <button id="signin" class="primary">Sign in with Google</button>
+  </section>
+
+  <section id="view-denied" class="center" hidden>
+    <p>You're signed in as <strong id="denied-email"></strong>, but that account isn't on the guest list yet.</p>
+    <p>Ask whoever runs the cookbook to add you, then reload this page.</p>
+    <button id="denied-signout">Use a different account</button>
+  </section>
+
+  <section id="view-book" hidden>
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="Search recipes" aria-label="Search recipes">
+      <button id="new" class="primary">New recipe</button>
+    </div>
+    <div id="groups"></div>
+    <p id="empty" class="center" hidden></p>
+  </section>
+
+  <section id="view-recipe" class="recipe" hidden>
+    <div class="actions">
+      <button class="link" id="back">← All recipes</button>
+      <span>
+        <button id="edit">Edit</button>
+        <button id="delete" class="danger">Delete</button>
+      </span>
+    </div>
+    <div id="recipe-body"></div>
+  </section>
+
+  <section id="view-form" hidden>
+    <form id="form">
+      <h2 id="form-title">New recipe</h2>
+      <div class="row">
+        <div><label for="f-title">Name</label><input id="f-title" name="title" required maxlength="200"></div>
+        <div><label for="f-servings">Serves</label><input id="f-servings" name="servings" placeholder="4"></div>
+        <div><label for="f-time">Time</label><input id="f-time" name="time" placeholder="45 min"></div>
+      </div>
+      <label for="f-category">Category <span class="hint">e.g. Soups, Baking, Mains</span></label>
+      <input id="f-category" name="category" list="categories" autocomplete="off">
+      <datalist id="categories"></datalist>
+      <label for="f-ingredients">Ingredients <span class="hint">one per line</span></label>
+      <textarea id="f-ingredients" name="ingredients" rows="8"></textarea>
+      <label for="f-steps">Steps <span class="hint">one step per line</span></label>
+      <textarea id="f-steps" name="steps" rows="10"></textarea>
+      <label for="f-notes">Notes <span class="hint">optional</span></label>
+      <textarea id="f-notes" name="notes" rows="3"></textarea>
+      <div class="actions" style="margin-top: 1.5rem">
+        <button type="button" id="cancel">Cancel</button>
+        <button type="submit" class="primary" id="save">Save recipe</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<div id="error" role="alert" hidden></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+    from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+  import { getFirestore, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp }
+    from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+  // This config is not a secret: it only says which Firebase project to talk to.
+  // Who may read or edit recipes is decided by the Firestore security rules (firestore.rules).
+  const firebaseConfig = {
+    apiKey: "AIzaSyA1B7ir4iQJ62wLkcLV_yF-kTkj4RMyr20",
+    authDomain: "schmaus-haus.firebaseapp.com",
+    projectId: "schmaus-haus",
+    storageBucket: "schmaus-haus.firebasestorage.app",
+    messagingSenderId: "350849875247",
+    appId: "1:350849875247:web:52ff6658aa93a8830f75da"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const recipesRef = collection(db, "recipes");
+
+  const FIELDS = ["title", "category", "servings", "time", "ingredients", "steps", "notes"];
+  const VIEWS = ["loading", "signedout", "denied", "book", "recipe", "form"];
+  const OTHER = "Other";
+
+  let recipes = [];
+  let stopListening = null;
+  let loaded = false;
+  let openId = null;     // recipe shown in the recipe view
+  let editingId = null;  // recipe in the form; null while adding a new one
+  let current = "loading";
+
+  // ---------- helpers ----------
+
+  const $ = (id) => document.getElementById(id);
+  const form = $("form");
+
+  function show(view) {
+    current = view;
+    for (const v of VIEWS) $("view-" + v).hidden = v !== view;
+    window.scrollTo(0, 0);
+  }
+
+  // Builds DOM nodes. Text always goes in via textContent, so recipe text can never inject HTML.
+  function el(tag, props = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children.filter(Boolean));
+    return node;
+  }
+
+  // Splits a textarea into lines and drops leading "-", "•" or "1." that people type out of habit.
+  const lines = (text) => (text || "").split("\n")
+    .map((l) => l.replace(/^\s*([-*•]|\d+[.)])\s+/, "").trim())
+    .filter(Boolean);
+
+  const byTitle = (a, b) => (a.title || "").localeCompare(b.title || "", undefined, { sensitivity: "base" });
+
+  const FRIENDLY_ERRORS = {
+    "auth/unauthorized-domain": "This web address isn't allowed to sign in yet. Add it in Firebase under Authentication → Settings → Authorized domains.",
+    "auth/operation-not-allowed": "Google sign-in isn't switched on yet. Enable it in Firebase under Authentication → Sign-in method.",
+    "auth/popup-blocked": "Your browser blocked the sign-in window. Allow pop-ups for this page and try again.",
+    "permission-denied": "You don't have permission to do that.",
+    "unavailable": "Can't reach the recipe database right now. Check your connection.",
+  };
+
+  function showError(err) {
+    console.error(err);
+    const box = $("error");
+    box.textContent = FRIENDLY_ERRORS[err?.code] || err?.message || String(err);
+    box.hidden = false;
+    clearTimeout(showError.timer);
+    showError.timer = setTimeout(() => (box.hidden = true), 7000);
+  }
+
+  // ---------- signing in ----------
+
+  $("signin").onclick = async () => {
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+    } catch (err) {
+      if (!["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(err.code)) showError(err);
+    }
+  };
+  $("signout").onclick = () => signOut(auth);
+  $("denied-signout").onclick = () => signOut(auth);
+
+  onAuthStateChanged(auth, (user) => {
+    if (stopListening) stopListening();
+    stopListening = null;
+    recipes = [];
+    loaded = false;
+    openId = editingId = null;
+
+    $("userbox").hidden = !user;
+    if (!user) return show("signedout");
+
+    $("useremail").textContent = user.email;
+    show("loading");
+
+    // Live view of the recipes collection. The security rules refuse this for anyone not on the list.
+    stopListening = onSnapshot(recipesRef, (snap) => {
+      recipes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byTitle);
+      renderList();
+      if (!loaded) {
+        loaded = true;
+        show("book");
+      } else if (current === "recipe") {
+        // Someone else may have edited or deleted the recipe you're looking at.
+        if (recipes.some((r) => r.id === openId)) renderRecipe();
+        else show("book");
+      }
+    }, (err) => {
+      if (err.code === "permission-denied") {
+        $("denied-email").textContent = user.email;
+        show("denied");
+      } else {
+        showError(err);
+      }
+    });
+  });
+
+  // ---------- recipe list ----------
+
+  function renderList() {
+    const query = $("search").value.trim().toLowerCase();
+    const matches = recipes.filter((r) => !query ||
+      [r.title, r.category, r.ingredients, r.notes].some((f) => (f || "").toLowerCase().includes(query)));
+
+    const groups = new Map();
+    for (const r of matches) {
+      const name = (r.category || "").trim() || OTHER;
+      if (!groups.has(name)) groups.set(name, []);
+      groups.get(name).push(r);
+    }
+    const names = [...groups.keys()].sort((a, b) =>
+      a === OTHER ? 1 : b === OTHER ? -1 : a.localeCompare(b, undefined, { sensitivity: "base" }));
+
+    $("groups").replaceChildren(...names.map((name) =>
+      el("div", { className: "group" },
+        el("h2", { textContent: name }),
+        el("ul", { className: "list" }, ...groups.get(name).map((r) =>
+          el("li", {},
+            el("button", { onclick: () => openRecipe(r.id) },
+              el("span", { className: "title", textContent: r.title }),
+              el("span", { className: "meta", textContent: [r.time, r.servings && `serves ${r.servings}`].filter(Boolean).join(" · ") })
+            )
+          )
+        ))
+      )
+    ));
+
+    $("empty").hidden = matches.length > 0;
+    $("empty").textContent = recipes.length
+      ? `Nothing matches "${$("search").value.trim()}".`
+      : "No recipes yet. Add the first one!";
+
+    // Offer existing categories as suggestions in the form.
+    const categories = [...new Set(recipes.map((r) => (r.category || "").trim()).filter(Boolean))].sort();
+    $("categories").replaceChildren(...categories.map((c) => el("option", { value: c })));
+  }
+
+  $("search").oninput = renderList;
+
+  // ---------- one recipe ----------
+
+  function openRecipe(id) {
+    openId = id;
+    renderRecipe();
+    show("recipe");
+  }
+
+  function renderRecipe() {
+    const r = recipes.find((x) => x.id === openId);
+    if (!r) return;
+    const facts = [r.category, r.servings && `Serves ${r.servings}`, r.time].filter(Boolean);
+    const ingredients = lines(r.ingredients);
+    const steps = lines(r.steps);
+    const notes = (r.notes || "").trim();
+    const by = r.updatedBy || r.createdBy;
+    const when = (r.updatedAt || r.createdAt)?.toDate?.();
+
+    $("recipe-body").replaceChildren(...[
+      el("h2", { textContent: r.title }),
+      facts.length && el("div", { className: "facts" }, ...facts.map((f) => el("span", { textContent: f }))),
+      ingredients.length && el("h3", { textContent: "Ingredients" }),
+      ingredients.length && el("ul", {}, ...ingredients.map((t) => el("li", { textContent: t }))),
+      steps.length && el("h3", { textContent: "Steps" }),
+      steps.length && el("ol", {}, ...steps.map((t) => el("li", { textContent: t }))),
+      notes && el("h3", { textContent: "Notes" }),
+      notes && el("p", { className: "notes", textContent: notes }),
+      by && el("p", { className: "byline", textContent: `Last edited by ${by}` + (when ? ` on ${when.toLocaleDateString()}` : "") }),
+    ].filter(Boolean));
+  }
+
+  $("back").onclick = () => show("book");
+  $("home").onclick = (e) => {
+    e.preventDefault();
+    if (loaded) show("book");
+  };
+
+  $("delete").onclick = async () => {
+    const r = recipes.find((x) => x.id === openId);
+    if (!r || !confirm(`Delete "${r.title}"? This can't be undone.`)) return;
+    try {
+      await deleteDoc(doc(db, "recipes", r.id));
+      show("book");
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  // ---------- add / edit ----------
+
+  function openForm(id = null) {
+    editingId = id;
+    const r = (id && recipes.find((x) => x.id === id)) || {};
+    for (const f of FIELDS) form.elements[f].value = r[f] ?? "";
+    $("form-title").textContent = id ? "Edit recipe" : "New recipe";
+    show("form");
+    $("f-title").focus();
+  }
+
+  $("new").onclick = () => openForm();
+  $("edit").onclick = () => openForm(openId);
+  $("cancel").onclick = () => {
+    if (editingId && recipes.some((r) => r.id === editingId)) openRecipe(editingId);
+    else show("book");
+  };
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const user = auth.currentUser;
+    const data = Object.fromEntries(FIELDS.map((f) => [f, form.elements[f].value.trim()]));
+    if (!data.title) return;
+    data.updatedAt = serverTimestamp();
+    data.updatedBy = user.displayName || user.email;
+
+    $("save").disabled = true;
+    $("save").textContent = "Saving…";
+    try {
+      if (editingId) {
+        await updateDoc(doc(db, "recipes", editingId), data);
+        openRecipe(editingId);
+      } else {
+        const ref = await addDoc(recipesRef, { ...data, createdAt: serverTimestamp(), createdBy: data.updatedBy });
+        openRecipe(ref.id);
+      }
+    } catch (err) {
+      showError(err);
+    } finally {
+      $("save").disabled = false;
+      $("save").textContent = "Save recipe";
+    }
+  };
+</script>
+</body>
+</html>
