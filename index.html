@@ -151,6 +151,28 @@
   .tile.ticked { animation: tick .35s ease-out forwards; }
   @keyframes tick { to { transform: scale(.8); opacity: 0; } }
   button.wide { display: block; width: 100%; margin-top: 2rem; padding: .8rem 1rem; font-weight: 600; }
+  /* Picking ingredients from a recipe */
+  #view-pick h2 { margin: .75rem 0 .1rem; font: 600 1.6rem/1.2 var(--serif); }
+  #view-pick .hint { color: var(--muted); margin: 0 0 1rem; }
+  .picks { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+  .pick {
+    width: 100%; text-align: left; display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem;
+    touch-action: manipulation;
+  }
+  .pick .check {
+    flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--line);
+    display: grid; place-items: center; color: #fff; font-size: .85rem; font-weight: 700;
+  }
+  .pick .what { display: flex; flex-direction: column; min-width: 0; }
+  .pick small { color: var(--muted); }
+  .pick[aria-pressed="true"] { border-color: var(--accent); background: #fbeee6; }
+  .pick[aria-pressed="true"] .check { background: var(--accent); border-color: var(--accent); }
+  .pick-bar {
+    position: sticky; bottom: 0; margin-top: 1rem; padding: .75rem 0 1rem;
+    background: linear-gradient(transparent, var(--bg) 35%);
+  }
+  .pick-bar button { width: 100%; padding: .85rem; font-weight: 600; }
+  .recipe .shop { margin-top: .75rem; }
   .hint-line { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 2rem; }
 
   dialog {
@@ -169,7 +191,7 @@
 
   #toast {
     position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%);
-    max-width: calc(100% - 2rem); padding: .5rem .6rem .5rem 1rem;
+    width: max-content; max-width: calc(100% - 2rem); padding: .5rem .6rem .5rem 1rem;
     display: flex; align-items: center; gap: .75rem;
     background: var(--ink); color: #fff; border-radius: var(--radius);
   }
@@ -228,6 +250,17 @@
       </span>
     </div>
     <div id="recipe-body"></div>
+  </section>
+
+  <section id="view-pick" hidden>
+    <div class="actions">
+      <button class="link" id="pick-back">← Back to recipe</button>
+      <button class="link" id="pick-all">Select all</button>
+    </div>
+    <h2 id="pick-title"></h2>
+    <p class="hint">Tap everything you need to buy.</p>
+    <ul id="pick-list" class="picks"></ul>
+    <div class="pick-bar"><button class="primary" id="pick-add" disabled>Add to shopping list</button></div>
   </section>
 
   <section id="view-form" hidden>
@@ -328,7 +361,7 @@
   const shopRef = collection(db, "shoppingItems");
 
   const FIELDS = ["title", "category", "servings", "time", "ingredients", "steps", "notes"];
-  const VIEWS = ["loading", "signedout", "denied", "book", "recipe", "form", "list"];
+  const VIEWS = ["loading", "signedout", "denied", "book", "recipe", "form", "list", "pick"];
   const OTHER = "Other";
 
   let recipes = [];
@@ -348,7 +381,7 @@
   function show(view) {
     current = view;
     for (const v of VIEWS) $("view-" + v).hidden = v !== view;
-    $("tabs").hidden = !["book", "recipe", "form", "list"].includes(view);
+    $("tabs").hidden = !["book", "recipe", "form", "list", "pick"].includes(view);
     $("tab-list").classList.toggle("active", view === "list");
     $("tab-book").classList.toggle("active", view !== "list");
     window.scrollTo(0, 0);
@@ -407,6 +440,8 @@
       openForm();
     } else if (page === "edit" && exists) {
       openForm(id);
+    } else if (page === "shop" && exists) {
+      openPicker(id);
     } else if (page === "list") {
       renderShop();
       show("list");
@@ -541,6 +576,8 @@
       facts.length && el("div", { className: "facts" }, ...facts.map((f) => el("span", { textContent: f }))),
       ingredients.length && el("h3", { textContent: "Ingredients" }),
       ingredients.length && el("ul", {}, ...ingredients.map((t) => el("li", { textContent: t }))),
+      ingredients.length && el("button", { className: "primary shop", textContent: "🛒 Add to shopping list",
+        onclick: () => go("#shop/" + r.id) }),
       steps.length && el("h3", { textContent: "Steps" }),
       steps.length && el("ol", {}, ...steps.map((t) => el("li", { textContent: t }))),
       notes && el("h3", { textContent: "Notes" }),
@@ -750,6 +787,7 @@
   function renderShop() {
     const open = openItems();
     $("list-count").textContent = open.length || "";
+    if (current === "pick") renderPicker();
     if (current !== "list" && !location.hash.startsWith("#list")) return;
 
     $("shop-off").hidden = !shopOff;
@@ -822,6 +860,74 @@
     renderSuggestions();
     addItems([parseItem(text)]).catch(showError);
   };
+
+  // ---------- adding a recipe's ingredients ----------
+
+  let picked = new Set();   // indexes of the ingredient lines tapped so far
+  let pickId = null;
+
+  function openPicker(id) {
+    if (pickId !== id || current !== "pick") picked = new Set();
+    pickId = id;
+    renderPicker();
+    show("pick");
+  }
+
+  function renderPicker() {
+    const r = recipes.find((x) => x.id === pickId);
+    if (!r) return;
+    const ingredients = lines(r.ingredients);
+    $("pick-title").textContent = r.title;
+    $("pick-list").replaceChildren(...ingredients.map((line, i) => {
+      const item = parseItem(line);
+      const there = itemByKey(item.name);
+      const same = [item.spec, item.name].filter(Boolean).join(" ") === line;
+      const note = [!same && `adds ${item.name}` + (item.spec ? ` (${item.spec})` : ""),
+        there && !there.done && "already on the list"].filter(Boolean).join(" · ");
+      return el("li", {}, el("button", {
+        type: "button", className: "pick", ariaPressed: String(picked.has(i)),
+        onclick: () => { picked.has(i) ? picked.delete(i) : picked.add(i); renderPicker(); },
+      }, el("span", { className: "check", textContent: picked.has(i) ? "✓" : "" }),
+        el("span", { className: "what" }, el("span", { textContent: line }), note && el("small", { textContent: note }))));
+    }));
+    $("pick-all").textContent = picked.size === ingredients.length ? "Select none" : "Select all";
+    $("pick-add").disabled = picked.size === 0;
+    $("pick-add").textContent = picked.size
+      ? `Add ${picked.size} ${picked.size === 1 ? "item" : "items"} to shopping list` : "Add to shopping list";
+  }
+
+  $("pick-back").onclick = () => go("#recipe/" + pickId, true);
+  $("pick-all").onclick = () => {
+    const count = lines(recipes.find((x) => x.id === pickId)?.ingredients).length;
+    picked = picked.size === count ? new Set() : new Set([...Array(count).keys()]);
+    renderPicker();
+  };
+  $("pick-add").onclick = async () => {
+    const r = recipes.find((x) => x.id === pickId);
+    if (!r || !picked.size) return;
+    const ingredients = lines(r.ingredients);
+    const chosen = [...picked].sort((a, b) => a - b).map((i) => parseItem(ingredients[i]));
+    $("pick-add").disabled = true;
+    try {
+      await addItems(chosen, r.title);
+      picked = new Set();
+      go("#recipe/" + r.id, true);
+      toast(`Added ${chosen.length} ${chosen.length === 1 ? "item" : "items"} to the shopping list.`, "Open list", () => go("#list"));
+    } catch (err) {
+      showError(err);
+      $("pick-add").disabled = false;
+    }
+  };
+
+  function toast(text, action, onAction) {
+    $("toast-text").textContent = text;
+    $("toast-action").hidden = !action;
+    $("toast-action").textContent = action || "";
+    $("toast-action").onclick = () => { $("toast").hidden = true; onAction(); };
+    $("toast").hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => ($("toast").hidden = true), 6000);
+  }
 
   // ---------- item details (long-press) ----------
 
