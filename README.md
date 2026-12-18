@@ -42,11 +42,11 @@ match /shoppingItems/{item} {
 
 Then paste the file into **Firestore Database → Rules** and click **Publish**. Until then the cookbook works as before and the shopping list says it isn't switched on yet.
 
-## Switching on the meal plan
+Favourites are stored on the recipe itself (`favourite: true`), so they need no rule change, unless your recipes block limits which fields a recipe may have.
 
-The weekly meal plan (🗓 Wochenplan) uses a third collection, `mealPlan`. Add a block for it next to the other two in `firestore.rules`, again with the **same condition** as your recipes block, then paste the file into **Firestore Database → Rules** and click **Publish**. Until then the meal plan says it isn't switched on yet.
+## Switching on the meal plan and the to-do list
 
-A complete rules file with all three collections looks like this (put your own emails in):
+The weekly meal plan (🗓 Wochenplan) uses the collection `mealPlan` and the shared to-do list (appointments, repairs, paperwork) uses `todos`. Add a block for each next to the others in `firestore.rules`, with the **same condition** as your recipes block. The whole file then looks like this (put your own emails in, in lowercase):
 
 ```
 rules_version = '2';
@@ -73,10 +73,21 @@ service cloud.firestore {
     match /mealPlan/{entryId} {
       allow read, write: if isGuest();
     }
+
+    match /todos/{taskId} {
+      allow read, write: if isGuest();
+    }
   }
 }
 ```
-Favourites are stored on the recipe itself (`favourite: true`), so they need no rule change, unless your recipes block limits which fields a recipe may have.
+
+Paste it into **Firestore Database → Rules** and click **Publish**. Until then the rest of the app works as before, and the meal plan and to-do tabs say they aren't switched on yet.
+
+Who a task can be for (Diego, Anna or both) is set in `PEOPLE` near the top of the to-do section in `index.html`.
+
+### Reminders
+
+Tasks due today or overdue show a number on the to-do tab (red when something is overdue), a banner at the top of the list, and a reminder message once each time you open the app. Real push notifications on the phone while the app is closed would need more: Firebase Cloud Messaging with a service worker in the page, each phone's notification token saved in Firestore, and a scheduled Cloud Function (Blaze plan) that checks due tasks every morning and sends the message. On iPhone it also only works once the page is added to the home screen.
 
 ## Adding or removing someone
 
@@ -131,3 +142,18 @@ Collection `mealPlan`, one document per day and meal, with the id `<date>_<meal>
 | `recipeId` | id of the recipe, or `null` for your own text like "Reste" |
 | `title` | Linsensuppe (the recipe's name when it was planned, or your own text) |
 | `addedBy`, `addedAt` | who planned it, and when |
+
+## What a task looks like in the database
+
+Collection `todos`, one document per task:
+
+| Field | Example |
+|---|---|
+| `title` | Zahnarzttermin ausmachen |
+| `kind` | `appointment`, `repair`, `paperwork` or `other` (guessed from the title, can be changed) |
+| `due` | `2026-12-22`, or `null` for no date |
+| `time` | `15:30`, or `null` |
+| `who` | `diego`, `anna` or `both` |
+| `note` | free text |
+| `done`, `doneAt` | ticked off, and when |
+| `createdBy`, `createdAt`, `updatedBy`, `updatedAt` | who added or changed it, and when |

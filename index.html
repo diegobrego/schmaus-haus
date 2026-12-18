@@ -234,7 +234,6 @@
   .plan-recipes p { color: var(--muted); margin: .25rem 0; }
   .pick-group { margin: .9rem 0 .1rem; color: var(--muted); font: 600 .78rem/1.2 var(--sans); letter-spacing: .05em; text-transform: uppercase; }
   @media (max-width: 480px) {
-    #tabs a { font-size: .85rem; padding: .55rem .2rem; }
     .slot-name { width: 5.2rem; }
   }
 
@@ -277,6 +276,50 @@
   }
   #toast button { background: none; border: none; color: var(--toast-link); font-weight: 600; }
 
+  /* To-do list */
+  #tabs .count:not(:empty) {
+    display: inline-block; min-width: 1.4em; padding: 0 .4em; margin-left: .2rem; border-radius: 1em;
+    background: var(--accent); color: var(--on-accent); font-size: .8rem; line-height: 1.4em;
+  }
+  #tabs .count.late { background: var(--danger); }
+  @media (max-width: 480px) {
+    #tabs { overflow-x: auto; padding: 0 .5rem; gap: 0; }
+    #tabs a { flex: 1 0 auto; white-space: nowrap; font-size: .7rem; padding: .5rem .2rem; }
+  }
+  .todo-filter { display: flex; gap: .35rem; margin: .25rem 0 0; }
+  .todo-filter button { padding: .2rem .75rem; border-radius: 1em; font-size: .85rem; }
+  .todo-filter button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .due-banner {
+    margin: 1rem 0 0; padding: .65rem .9rem; border-radius: var(--radius);
+    background: var(--soft); border: 1px solid var(--accent); font-weight: 600;
+  }
+  .due-banner.late { border-color: var(--danger); color: var(--danger); }
+  .todos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+  .todo {
+    display: flex; align-items: center; gap: .7rem; padding: .55rem .8rem .55rem .6rem;
+    background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: var(--radius);
+  }
+  .todo.late { border-left-color: var(--danger); }
+  .todo.today { border-left-color: var(--accent); background: var(--soft); }
+  .todo .tick {
+    flex: none; width: 1.7rem; height: 1.7rem; padding: 0; border-radius: 50%; border: 2px solid var(--muted);
+    background: none; display: grid; place-items: center; color: var(--on-accent); font-weight: 700; font-size: .9rem;
+  }
+  .todo.done .tick { background: var(--accent); border-color: var(--accent); }
+  .todo .icon svg { display: block; width: 1.6rem; height: 1.6rem; color: var(--accent); }
+  .todo .open {
+    flex: 1; min-width: 0; overflow: hidden; border: none; background: none; padding: .1rem 0; text-align: left;
+    display: flex; flex-direction: column;
+  }
+  .todo .what { font-weight: 600; overflow-wrap: anywhere; }
+  .todo.done .what { text-decoration: line-through; color: var(--muted); font-weight: 400; }
+  .todo small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .todo .when { font-weight: 600; color: var(--ink); }
+  .todo.late .when { color: var(--danger); }
+  .todo.today .when { color: var(--accent); }
+  #todo-dialog textarea { min-height: 3.5rem; }
+  #todo-dialog .two { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+
   @media print {
     header, #tabs, .actions, .toolbar { display: none !important; }
     body { background: #fff; }
@@ -301,6 +344,7 @@
   <a href="#book" id="tab-book" data-i18n="tabBook">📖 Cookbook</a>
   <a href="#plan" id="tab-plan" data-i18n="tabPlan">🗓 Meal plan</a>
   <a href="#list" id="tab-list"><span data-i18n="tabList">🛒 Shopping list</span><span id="list-count"></span></a>
+  <a href="#todo" id="tab-todo"><span data-i18n="tabTodo">✅ Aufgaben</span><span id="todo-count" class="count"></span></a>
 </nav>
 
 <main>
@@ -429,7 +473,48 @@
       <p class="hint-line" data-i18n="listHint">Tap an item when it's in the basket. Long-press it to add details like "2 Stück" or "vegan".</p>
     </div>
   </section>
+
+  <section id="view-todo" hidden>
+    <form id="todo-add" class="toolbar">
+      <input type="search" id="todo-input" placeholder="Neue Aufgabe" aria-label="Neue Aufgabe" data-i18n-placeholder="todoPlaceholder"
+             autocomplete="off" enterkeyhint="done" maxlength="200">
+      <button type="submit" class="primary" data-i18n="add">Hinzufügen</button>
+    </form>
+    <div class="todo-filter" id="todo-filter"></div>
+    <p id="todo-banner" class="due-banner" role="status" hidden></p>
+    <p id="todo-off" class="center" hidden data-i18n-html="todoOff"></p>
+    <p id="todo-empty" class="center" hidden data-i18n="todoEmpty"></p>
+    <div id="todo-groups"></div>
+  </section>
 </main>
+
+<dialog id="todo-dialog">
+  <form id="todo-form" method="dialog">
+    <h2 data-i18n="todoDetails">Aufgabe</h2>
+    <label for="t-title" data-i18n="todoTitle">Was?</label>
+    <input id="t-title" required maxlength="200" autocomplete="off">
+    <label for="t-kind" data-i18n="todoKind">Art</label>
+    <select id="t-kind"></select>
+    <div class="two">
+      <div><label for="t-due"><span data-i18n="todoDue">Fällig am</span> <span class="hint" data-i18n="optional">optional</span></label>
+        <input id="t-due" type="date"></div>
+      <div><label for="t-time"><span data-i18n="todoTime">Uhrzeit</span> <span class="hint" data-i18n="optional">optional</span></label>
+        <input id="t-time" type="time"></div>
+    </div>
+    <label for="t-who" data-i18n="todoWho">Für wen?</label>
+    <select id="t-who"></select>
+    <label for="t-note"><span data-i18n="notes">Notizen</span> <span class="hint" data-i18n="optional">optional</span></label>
+    <textarea id="t-note" maxlength="2000"></textarea>
+    <p class="who" id="t-by"></p>
+    <div class="actions">
+      <button type="button" class="danger" id="t-delete" data-i18n="delete">Löschen</button>
+      <span>
+        <button type="button" id="t-cancel" data-i18n="cancel">Abbrechen</button>
+        <button type="submit" class="primary" data-i18n="save">Speichern</button>
+      </span>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="item-dialog">
   <form id="item-form" method="dialog">
@@ -493,6 +578,7 @@
   const recipesRef = collection(db, "recipes");
   const shopRef = collection(db, "shoppingItems");
   const planRef = collection(db, "mealPlan");
+  const todoRef = collection(db, "todos");
 
   // ---------- language ----------
   // German is the default. Every text the app shows must exist in both languages here.
@@ -542,6 +628,18 @@
       planOff: "Der Wochenplan ist in der Datenbank noch nicht freigeschaltet. Füge die <code>mealPlan</code>-Zeilen zu deinen Firestore-Regeln hinzu (siehe README) und lade neu.",
       backToPlan: "← Zurück zum Wochenplan", pickWeekTitle: (r) => `Zutaten für ${r}`,
       pickWeekHint: "Gerichte ab heute. Alles, was noch nicht auf der Liste steht, ist schon ausgewählt.",
+      tabTodo: "✅ Aufgaben", todoPlaceholder: "Neue Aufgabe, z. B. Zahnarzttermin ausmachen",
+      todoOff: "Die Aufgabenliste ist in der Datenbank noch nicht freigeschaltet. Füge die <code>todos</code>-Zeilen zu deinen Firestore-Regeln hinzu (siehe README) und lade neu.",
+      todoEmpty: "Nichts zu erledigen. 🎉", todoDetails: "Aufgabe", todoTitle: "Was?", todoKind: "Art",
+      todoDue: "Fällig am", todoTime: "Uhrzeit", todoWho: "Für wen?", everyone: "Alle", both: "Beide",
+      kinds: ["Sonstiges", "Termin", "Reparatur", "Papierkram"],
+      todoGroups: { late: "Überfällig", today: "Heute", soon: "Nächste 7 Tage", later: "Später", none: "Ohne Datum", done: "Erledigt" },
+      dueToday: "heute", dueTomorrow: "morgen", dueYesterday: "gestern", dueAgo: (n) => `seit ${n} Tagen überfällig`,
+      bannerLate: (n) => `⚠ ${n} ${n === 1 ? "Aufgabe ist" : "Aufgaben sind"} überfällig`,
+      bannerToday: (n) => `${n} heute fällig`,
+      remind: (n) => `Erinnerung: ${n} ${n === 1 ? "Aufgabe ist" : "Aufgaben sind"} heute fällig oder überfällig.`,
+      showTodos: "Ansehen", todoAdded: (x) => `„${x}“ ist auf der Liste.`, addDate: "Datum & Person",
+      confirmDeleteTodo: (x) => `„${x}“ löschen?`, tick: "Abhaken", untick: "Wieder öffnen",
       errDomain: "Diese Webadresse darf sich noch nicht anmelden. Füge sie in Firebase unter Authentication → Settings → Authorized domains hinzu.",
       errNoGoogle: "Die Google-Anmeldung ist noch nicht eingeschaltet. Aktiviere sie in Firebase unter Authentication → Sign-in method.",
       errPopup: "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und versuche es erneut.",
@@ -595,6 +693,18 @@
       planOff: "The meal plan isn't switched on in the database yet. Add the <code>mealPlan</code> lines to your Firestore rules (see README), then reload.",
       backToPlan: "← Back to meal plan", pickWeekTitle: (r) => `Ingredients for ${r}`,
       pickWeekHint: "Meals from today on. Everything not on the list yet is already selected.",
+      tabTodo: "✅ To-dos", todoPlaceholder: "New task, e.g. book the dentist",
+      todoOff: "The to-do list isn't switched on in the database yet. Add the <code>todos</code> lines to your Firestore rules (see README), then reload.",
+      todoEmpty: "Nothing to do. 🎉", todoDetails: "Task", todoTitle: "What?", todoKind: "Type",
+      todoDue: "Due on", todoTime: "Time", todoWho: "For whom?", everyone: "Everyone", both: "Both",
+      kinds: ["Other", "Appointment", "Repair", "Paperwork"],
+      todoGroups: { late: "Overdue", today: "Today", soon: "Next 7 days", later: "Later", none: "No date", done: "Done" },
+      dueToday: "today", dueTomorrow: "tomorrow", dueYesterday: "yesterday", dueAgo: (n) => `${n} days overdue`,
+      bannerLate: (n) => `⚠ ${n} ${n === 1 ? "task is" : "tasks are"} overdue`,
+      bannerToday: (n) => `${n} due today`,
+      remind: (n) => `Reminder: ${n} ${n === 1 ? "task is" : "tasks are"} due today or overdue.`,
+      showTodos: "Show", todoAdded: (x) => `"${x}" is on the list.`, addDate: "Date & person",
+      confirmDeleteTodo: (x) => `Delete "${x}"?`, tick: "Tick off", untick: "Reopen",
       errDomain: "This web address isn't allowed to sign in yet. Add it in Firebase under Authentication → Settings → Authorized domains.",
       errNoGoogle: "Google sign-in isn't switched on yet. Enable it in Firebase under Authentication → Sign-in method.",
       errPopup: "Your browser blocked the sign-in window. Allow pop-ups for this page and try again.",
@@ -621,7 +731,7 @@
   }
 
   const FIELDS = ["title", "category", "servings", "time", "ingredients", "steps", "notes"];
-  const VIEWS = ["loading", "signedout", "denied", "book", "recipe", "form", "list", "pick", "plan"];
+  const VIEWS = ["loading", "signedout", "denied", "book", "recipe", "form", "list", "pick", "plan", "todo"];
   const OTHER = t("other");
   const FAVS = t("favs");
 
@@ -630,6 +740,8 @@
   let shopOff = false;    // true while the database rules don't allow the shopping list yet
   let plan = [];          // meal plan entries, one per day and meal
   let planOff = false;    // true while the database rules don't allow the meal plan yet
+  let todos = [];         // shared to-do list
+  let todoOff = false;    // true while the database rules don't allow the to-do list yet
   let stopListening = [];
   let loaded = false;
   let openId = null;     // recipe shown in the recipe view
@@ -644,9 +756,9 @@
   function show(view) {
     current = view;
     for (const v of VIEWS) $("view-" + v).hidden = v !== view;
-    $("tabs").hidden = !["book", "recipe", "form", "list", "pick", "plan"].includes(view);
-    const tab = view === "list" ? "list" : view === "plan" || (view === "pick" && pickMode === "week") ? "plan" : "book";
-    for (const name of ["book", "plan", "list"]) $("tab-" + name).classList.toggle("active", tab === name);
+    $("tabs").hidden = !["book", "recipe", "form", "list", "pick", "plan", "todo"].includes(view);
+    const tab = ["list", "todo", "plan"].includes(view) ? view : view === "pick" && pickMode === "week" ? "plan" : "book";
+    for (const name of ["book", "plan", "list", "todo"]) $("tab-" + name).classList.toggle("active", tab === name);
     document.body.classList.toggle("docked", view === "list");
     window.scrollTo(0, 0);
   }
@@ -715,6 +827,9 @@
     } else if (page === "list") {
       renderShop();
       show("list");
+    } else if (page === "todo") {
+      show("todo");
+      renderTodos();
     } else {
       show("book");
     }
@@ -768,6 +883,7 @@
     recipes = [];
     items = [];
     plan = [];
+    todos = [];
     loaded = false;
     openId = editingId = null;
 
@@ -820,6 +936,18 @@
       planOff = err.code === "permission-denied";
       if (!planOff) showError(err);
       renderPlan();
+    }));
+
+    // Live view of the shared to-do list.
+    stopListening.push(onSnapshot(todoRef, (snap) => {
+      todoOff = false;
+      todos = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+      renderTodos();
+      remindOnce();
+    }, (err) => {
+      todoOff = err.code === "permission-denied";
+      if (!todoOff) showError(err);
+      renderTodos();
     }));
   });
 
@@ -1658,6 +1786,204 @@
       showError(err);
     }
   };
+
+  // ---------- to-do list ----------
+  // Shared tasks in "todos": appointments, repairs, paperwork. The due date is stored as
+  // "YYYY-MM-DD" (no time zone surprises) and the optional time as "HH:MM".
+
+  // Who a task can be for. The id is what's stored; "both" means either of you.
+  const PEOPLE = [["diego", "Diego"], ["anna", "Anna"]];
+  const KINDS = ["other", "appointment", "repair", "paperwork"];   // names in t("kinds"), same order
+  // Words in a new task's title that pick its type, so most tasks need no extra tap.
+  const KIND_WORDS = {
+    appointment: /termin|arzt|ärzt|friseur|besuch|treffen|abholen|appointment|dentist|doctor|meeting|visit/i,
+    repair: /repar|kaputt|defekt|tropft|wechseln|austauschen|heizung|wasserhahn|lampe|birne|handwerker|repair|fix|broken|replace/i,
+    paperwork: /steuer|formular|antrag|rechnung|überweis|versicherung|vertrag|kündig|brief|unterschr|amt|dokument|tax|form|bill|invoice|insurance|contract|sign|letter/i,
+  };
+  // Simple line doodles for the types, in the same style as the shopping list icons.
+  const KIND_ICONS = {
+    other: '<circle cx="12" cy="12" r="7.5"/><path d="m8.8 12.2 2.2 2.2 4.2-4.6"/>',
+    appointment: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8.5 14h.01M12 14h.01M15.5 14h.01M8.5 17h.01"/>',
+    repair: '<path d="M14.5 4.5a4 4 0 0 0-4.6 5.3L4.5 15.2a1.8 1.8 0 0 0 2.5 2.5l5.4-5.4a4 4 0 0 0 5.3-4.6l-2.4 2.4-2.3-.5-.5-2.3z"/>',
+    paperwork: '<path d="M6.5 3.5h7.5l4 4v12c0 .6-.4 1-1 1h-10.5c-.6 0-1-.4-1-1v-15c0-.6.4-1 1-1z"/><path d="M14 3.5v4h4M8.5 11.5h7M8.5 14.5h7M8.5 17.5h4"/>',
+  };
+  const kindIcon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KIND_ICONS[k] || KIND_ICONS.other}</svg>`;
+  const guessKind = (title) => KINDS.find((k) => KIND_WORDS[k]?.test(title)) || "other";
+  const personName = (id) => id === "both" ? t("both") : PEOPLE.find(([p]) => p === id)?.[1] || t("both");
+
+  // Dates are compared as local calendar days.
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const parseYmd = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const daysUntil = (s) => Math.round((parseYmd(s) - parseYmd(ymd(new Date()))) / 86400000);
+  const locale = () => (lang === "de" ? "de-DE" : "en-GB");
+
+  function dueLabel(task) {
+    if (!task.due) return "";
+    const n = daysUntil(task.due);
+    const day = n === 0 ? t("dueToday") : n === 1 ? t("dueTomorrow") : n === -1 ? t("dueYesterday")
+      : n < 0 ? t("dueAgo", -n)
+      : parseYmd(task.due).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "numeric",
+        year: n > 300 ? "numeric" : undefined });
+    return task.time ? `${day}, ${task.time}` : day;
+  }
+
+  // Overdue and due-today tasks drive the badge, the banner and the reminder.
+  const isLate = (task) => !task.done && task.due && daysUntil(task.due) < 0;
+  const isToday = (task) => !task.done && task.due && daysUntil(task.due) === 0;
+
+  let todoFilter = "all";
+  try { todoFilter = localStorage.getItem("todoFilter") || "all"; } catch {}
+  const forFilter = (task) => todoFilter === "all" || task.who === todoFilter || task.who === "both" || !task.who;
+
+  function renderTodos() {
+    const late = todos.filter(isLate).length, today = todos.filter(isToday).length;
+    $("todo-count").textContent = late + today || "";
+    $("todo-count").classList.toggle("late", late > 0);
+    $("todo-count").title = [late && t("bannerLate", late), today && t("bannerToday", today)].filter(Boolean).join(" · ");
+    if (current !== "todo") return;
+
+    $("todo-filter").replaceChildren(...[["all", t("everyone")], ...PEOPLE].map(([id, name]) =>
+      el("button", { type: "button", textContent: name, ariaPressed: String(todoFilter === id), onclick: () => {
+        todoFilter = id;
+        try { localStorage.setItem("todoFilter", id); } catch {}
+        renderTodos();
+      } })));
+
+    const shown = todos.filter(forFilter);
+    const open = shown.filter((x) => !x.done);
+    const sLate = open.filter(isLate).length, sToday = open.filter(isToday).length;
+    $("todo-banner").hidden = !(sLate || sToday);
+    $("todo-banner").classList.toggle("late", sLate > 0);
+    $("todo-banner").textContent = [sLate && t("bannerLate", sLate), sToday && t("bannerToday", sToday)].filter(Boolean).join(" · ");
+    $("todo-off").hidden = !todoOff;
+    $("todo-empty").hidden = todoOff || open.length > 0;
+
+    const groups = { late: [], today: [], soon: [], later: [], none: [] };
+    for (const x of open) {
+      const n = x.due ? daysUntil(x.due) : null;
+      groups[n === null ? "none" : n < 0 ? "late" : n === 0 ? "today" : n <= 7 ? "soon" : "later"].push(x);
+    }
+    const byDue = (a, b) => (a.due || "").localeCompare(b.due || "") || (a.time || "99").localeCompare(b.time || "99")
+      || millis(a.createdAt) - millis(b.createdAt);
+    const done = shown.filter((x) => x.done).sort((a, b) => millis(b.doneAt) - millis(a.doneAt)).slice(0, 10);
+    const names = t("todoGroups");
+    $("todo-groups").replaceChildren(...[...Object.entries(groups).map(([k, list]) => [k, list.sort(byDue)]), ["done", done]]
+      .filter(([, list]) => list.length)
+      .map(([k, list]) => el("div", {},
+        el("h2", { className: "section", textContent: names[k] }),
+        el("ul", { className: "todos" }, ...list.map(todoRow)))));
+  }
+
+  function todoRow(task) {
+    const cls = task.done ? "done" : isLate(task) ? "late" : isToday(task) ? "today" : "";
+    const meta = [task.who && task.who !== "both" ? personName(task.who) : "", (task.note || "").split("\n")[0]].filter(Boolean).join(" · ");
+    const when = dueLabel(task);
+    return el("li", { className: "todo " + cls },
+      el("button", { type: "button", className: "tick", textContent: task.done ? "✓" : "",
+        title: task.done ? t("untick") : t("tick"), ariaLabel: task.done ? t("untick") : t("tick"),
+        onclick: () => setDone(task, !task.done) }),
+      el("span", { className: "icon", innerHTML: kindIcon(task.kind) }),
+      el("button", { type: "button", className: "open", onclick: () => openTodo(task.id) },
+        el("span", { className: "what", textContent: task.title }),
+        (when || meta) && el("small", {}, when && el("span", { className: "when", textContent: when }),
+          when && meta ? " · " : "", meta)));
+  }
+
+  async function setDone(task, done) {
+    try {
+      await updateDoc(doc(db, "todos", task.id), { done, doneAt: done ? serverTimestamp() : null });
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  // Shows a reminder once per visit when something is due today or overdue.
+  let reminded = false;
+  function remindOnce() {
+    if (reminded) return;
+    reminded = true;
+    const n = todos.filter((x) => (isLate(x) || isToday(x)) && forFilter(x)).length;
+    if (n && current !== "todo") toast(t("remind", n), t("showTodos"), () => go("#todo"));
+  }
+
+  $("todo-add").onsubmit = async (e) => {
+    e.preventDefault();
+    const title = $("todo-input").value.trim();
+    if (!title) return;
+    $("todo-input").value = "";
+    const user = auth.currentUser;
+    const who = user.displayName || user.email;
+    try {
+      const ref = await addDoc(todoRef, { title, kind: guessKind(title), due: null, time: null,
+        who: todoFilter === "all" ? "both" : todoFilter, note: "", done: false,
+        createdBy: who, createdAt: serverTimestamp() });
+      toast(t("todoAdded", title), t("addDate"), () => openTodo(ref.id, true));
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  // ---------- one task (dialog) ----------
+
+  const todoDialog = $("todo-dialog");
+  let todoId = null;
+  $("t-kind").replaceChildren(...KINDS.map((k, i) => el("option", { value: k, textContent: t("kinds")[i] })));
+  $("t-who").replaceChildren(...[["both", t("both")], ...PEOPLE].map(([id, name]) => el("option", { value: id, textContent: name })));
+
+  function openTodo(id, focusDate = false) {
+    const task = todos.find((x) => x.id === id);
+    if (!task) return;
+    todoId = id;
+    $("t-title").value = task.title;
+    $("t-kind").value = KINDS.includes(task.kind) ? task.kind : "other";
+    $("t-due").value = task.due || "";
+    $("t-time").value = task.time || "";
+    $("t-who").value = task.who || "both";
+    $("t-note").value = task.note || "";
+    const when = task.createdAt?.toDate?.();
+    $("t-by").textContent = task.createdBy ? t("addedByOn", task.createdBy, when && fmtDate(when)) : "";
+    history.pushState({ dialog: true }, "", location.hash);
+    todoDialog.showModal();
+    if (focusDate) $("t-due").focus();
+  }
+
+  function closeTodo() {
+    if (!todoDialog.open) return;
+    todoDialog.close();
+    if (history.state?.dialog) history.back();
+  }
+  window.addEventListener("popstate", () => todoDialog.open && todoDialog.close());
+  todoDialog.addEventListener("cancel", (e) => { e.preventDefault(); closeTodo(); });
+  $("t-cancel").onclick = closeTodo;
+
+  $("t-delete").onclick = async () => {
+    const task = todos.find((x) => x.id === todoId);
+    if (!task || !confirm(t("confirmDeleteTodo", task.title))) return;
+    closeTodo();
+    try { await deleteDoc(doc(db, "todos", task.id)); } catch (err) { showError(err); }
+  };
+
+  $("todo-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const title = $("t-title").value.trim();
+    if (!todoId || !title) return;
+    const id = todoId;
+    const user = auth.currentUser;
+    closeTodo();
+    try {
+      await updateDoc(doc(db, "todos", id), {
+        title, kind: $("t-kind").value, due: $("t-due").value || null, time: $("t-time").value || null,
+        who: $("t-who").value, note: $("t-note").value.trim(),
+        updatedBy: user.displayName || user.email, updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  // The day can change while the page stays open (overnight on a phone), so re-check now and then.
+  setInterval(() => todos.length && renderTodos(), 60 * 1000);
 </script>
 </body>
 </html>
