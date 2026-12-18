@@ -755,49 +755,51 @@
   // ("Hühnerbrühe" contains "brühe"); words starting with "=" must be a whole word ("Ei"),
   // words starting with "-" must end a word ("Rapsöl"). The longest matching word wins.
   const CATALOG = [
-    ["🍎", 0, "apfel|äpfel|apple"], ["🍌", 0, "banane|banana"], ["🍋", 0, "zitrone|limette|lemon|=lime"],
-    ["🍊", 0, "orange|mandarine|clementine"], ["🍓", 0, "erdbeer|beere|berry|berries"],
+    ["🍎", 0, "apfel|äpfel|apple|=obst|obstsalat|=früchte|=fruit|=fruits"], ["🍌", 0, "banane|banana"], ["🍋", 0, "zitrone|limette|lemon|=lime"],
+    ["🍊", 0, "orange|mandarine|clementine"], ["🍓", 0, "erdbeer|beere|=beeren|berry|berries"],
     ["🍇", 0, "traube|grape"], ["🍐", 0, "birne|=pear|pears"], ["🍑", 0, "pfirsich|nektarine|aprikose|peach|apricot"],
     ["🍍", 0, "ananas|pineapple"], ["🥝", 0, "kiwi"], ["🍉", 0, "melone|melon"], ["🥑", 0, "avocado"],
     ["🍅", 0, "tomate|tomato"], ["🥒", 0, "gurke|zucchini|cucumber|courgette"],
     ["🥕", 0, "karotte|möhre|carrot"], ["🧅", 0, "zwiebel|schalotte|lauch|porree|onion|shallot|=leek"],
     ["🧄", 0, "knoblauch|garlic"], ["🥔", 0, "kartoffel|potato"],
     ["🫑", 0, "paprika|=pepper|peppers|=chili|chilis|peperoni"],
-    ["🥦", 0, "brokkoli|broccoli|blumenkohl|cauliflower|=kohl|rotkohl|weißkohl|rosenkohl|cabbage"],
+    ["🥦", 0, "=gemüse|=gemuese|=veggies|=vegetables|brokkoli|broccoli|blumenkohl|cauliflower|=kohl|rotkohl|weißkohl|rosenkohl|cabbage"],
     ["🥬", 0, "salat|spinat|lettuce|spinach|rucola|mangold|=kale|sellerie|celery|fenchel|spargel|asparagus"],
     ["🍄", 0, "pilz|champignon|mushroom"], ["🌽", 0, "=mais|=corn"], ["🍆", 0, "aubergine|eggplant"],
     ["🎃", 0, "kürbis|pumpkin|squash"], ["🫚", 0, "ingwer|ginger"],
-    ["🌿", 0, "petersilie|basilikum|koriander|schnittlauch|=dill|minze|rosmarin|thymian|kräuter|herbs|parsley|basil|cilantro|=mint"],
+    ["🌿", 0, "=kräuter|frische kräuter|petersilie|basilikum|koriander|schnittlauch|=dill|minze|rosmarin|thymian|kräuter|herbs|parsley|basil|cilantro|=mint"],
     ["🫛", 0, "erbse|=peas|grüne bohnen"],
-    ["🍞", 1, "brot|toast|bread|brötchen|semmel|baguette|croissant|=wrap|wraps|tortilla|brezel"],
+    ["🍞", 1, "backwaren|gebäck|toast|bread|brötchen|semmel|baguette|croissant|=wrap|wraps|tortilla|brezel"],
     ["🥛", 2, "milch|=milk|sahne|=cream|schmand|crème fraîche|creme fraiche|saure sahne"],
-    ["🧀", 2, "käse|cheese|parmesan|mozzarella|feta|gouda|ricotta|mascarpone|halloumi"],
+    ["🧀", 2, "milchprodukte|cheese|parmesan|mozzarella|feta|gouda|ricotta|mascarpone|halloumi"],
     ["🧈", 2, "butter"], ["🥚", 2, "=ei|=eier|=egg|=eggs"], ["🥣", 2, "joghurt|jogurt|yoghurt|yogurt|quark|skyr"],
     ["🥩", 3, "fleisch|=rind|rinder|steak|hackfleisch|=hack|schwein|lamm|=beef|=pork|mince|gulasch|schnitzel"],
     ["🍗", 3, "hähnchen|=huhn|hühnchen|chicken|=pute|putenbrust|turkey"],
-    ["🥓", 3, "speck|bacon|schinken|=ham|salami|wurst|chorizo|sausage|würstchen"],
+    ["🥓", 3, "aufschnitt|wurstwaren|bacon|schinken|=ham|salami|wurst|chorizo|sausage|würstchen"],
     ["🐟", 3, "fisch|lachs|=fish|salmon|=tuna|forelle|kabeljau"], ["🦐", 3, "garnele|shrimp|prawn"],
     ["🍝", 4, "nudel|pasta|spaghetti|penne|lasagne|tagliatelle|fusilli|noodle|gnocchi"],
     ["🍚", 4, "=reis|basmati|=rice|risotto"],
-    ["🌾", 4, "couscous|bulgur|quinoa|haferflocken|=oats|müsli|muesli|cornflakes|polenta|grieß"],
-    ["🥫", 5, "dose|passata|tomatenmark|kichererbse|linse|lentil|chickpea|brühe|=fond|=stock|broth|kokosmilch|=bohnen|=beans|kidneybohnen"],
+    ["🌾", 4, "getreide|couscous|bulgur|quinoa|haferflocken|=oats|müsli|muesli|cornflakes|polenta|grieß"],
+    ["🥫", 5, "konserve|passata|tomatenmark|kichererbse|linse|lentil|chickpea|brühe|=fond|=stock|broth|kokosmilch|=bohnen|=beans|kidneybohnen"],
     ["🫒", 5, "-öl|=oil|olive|essig|vinegar|senf|mustard|ketchup|mayo|sojasauce|=soy|pesto"],
     ["🥜", 5, "nüsse|=nuss|mandel|=nuts|almond|erdnuss|peanut|cashew|walnuss"],
-    ["🍯", 5, "honig|honey|marmelade|konfitüre|=jam|nutella|sirup|syrup"],
-    ["🧂", 6, "=salz|=salt|pfeffer|gewürz|zimt|kümmel|curry|muskat|oregano|paprikapulver|chiliflocken|cumin|cinnamon|vanille|vanilla|lorbeer"],
-    ["🧁", 6, "mehl|flour|zucker|sugar|backpulver|=hefe|yeast|natron|stärke|kakao|cocoa|kuvertüre|puderzucker"],
+    ["🍯", 5, "aufstrich|brotaufstrich|honey|marmelade|konfitüre|=jam|nutella|sirup|syrup"],
+    ["🧂", 6, "gewürze|=salt|pfeffer|gewürz|zimt|kümmel|curry|muskat|oregano|paprikapulver|chiliflocken|cumin|cinnamon|vanille|vanilla|lorbeer"],
+    ["🧁", 6, "backzutaten|=backen|flour|zucker|sugar|backpulver|=hefe|yeast|natron|stärke|kakao|cocoa|kuvertüre|puderzucker"],
     ["🧊", 7, "tiefkühl|=tk|frozen|=eis|eiscreme|ice cream|pizza|fischstäbchen"],
-    ["🍫", 8, "schokolade|chocolate|=chips|keks|cookie|gummibär|süßigkeit|snack|cracker"],
-    ["🧃", 9, "saft|juice|limo|=cola|sprudel"], ["💧", 9, "wasser|water"], ["🍺", 9, "=bier|=beer"],
+    ["🍫", 8, "süßes|naschzeug|chocolate|=chips|keks|cookie|gummibär|süßigkeit|snack|cracker"],
+    ["🧃", 9, "saft|=säfte|juice|limo|=cola|sprudel|getränk|=drinks|softdrink"], ["💧", 9, "wasser|water"], ["🍺", 9, "=bier|=beer"],
     ["🍷", 9, "=wein|weißwein|rotwein|=wine|sekt"], ["☕", 9, "kaffee|coffee|=tee|=tea|espresso"],
     ["🧻", 10, "klopapier|toilettenpapier|küchenrolle|küchenpapier|taschentücher|toilet paper|paper towel"],
     ["🧽", 10, "spülmittel|schwamm|putzmittel|reiniger|müllbeutel|müllsack|alufolie|frischhaltefolie|backpapier|waschmittel|spülmaschinentabs|weichspüler|detergent|sponge|batterie"],
-    ["🧴", 11, "shampoo|duschgel|seife|=soap|zahnpasta|toothpaste|=deo|handcreme|sonnencreme|rasier|wattepads"],
+    ["🧴", 11, "drogerie|hygiene|kosmetik|shampoo|duschgel|seife|=soap|zahnpasta|toothpaste|=deo|handcreme|sonnencreme|rasier|wattepads"],
     ["🪥", 11, "zahnbürste|zahnseide|toothbrush"], ["👶", 11, "windeln|diaper"],
   ].map(([icon, aisle, words]) => ({ icon, aisle, words: words.split("|") }));
 
   // Everyday items offered while typing, before you've ever bought them (like Bring's catalog).
-  const SUGGESTIONS = `Äpfel Bananen Birnen Orangen Mandarinen Zitronen Limetten Trauben Erdbeeren Himbeeren Heidelbeeren Kiwis
+  const SUGGESTIONS = `Obst Gemüse Salat Beeren Kräuter Frische_Kräuter Backwaren Milchprodukte Aufschnitt Wurst Fleisch Fisch
+    Nudeln Getreide Konserven Gewürze Backzutaten Brotaufstrich Süßes Snacks Tiefkühlkost Getränke Saft Limo Säfte
+    Putzmittel Drogerie Hygieneartikel Haushaltswaren Obstsalat Äpfel Bananen Birnen Orangen Mandarinen Zitronen Limetten Trauben Erdbeeren Himbeeren Heidelbeeren Kiwis
     Ananas Mango Wassermelone Avocado Tomaten Cherrytomaten Gurke Zucchini Karotten Zwiebeln Rote_Zwiebeln Frühlingszwiebeln
     Knoblauch Ingwer Kartoffeln Süßkartoffeln Paprika Chili Brokkoli Blumenkohl Weißkohl Rotkohl Rosenkohl Spinat Salat
     Eisbergsalat Feldsalat Rucola Champignons Mais Aubergine Kürbis Lauch Sellerie Fenchel Spargel Erbsen Petersilie
