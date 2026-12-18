@@ -84,3 +84,4 @@ Collection `shoppingItems`, one document per item name. Ticking an item off keep
 | `addedBy`, `addedAt` | who put it on the list, and when |
 | `doneAt` | when it was ticked off |
 | `recipe` | Linsensuppe, when it came from a recipe |
+| `count` | how often it has been put on the list (feeds "Most selected") |
