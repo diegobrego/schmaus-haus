@@ -52,24 +52,30 @@ A complete rules file with all three collections looks like this (put your own e
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isFamily() {
+
+    function isGuest() {
       return request.auth != null
-        && request.auth.token.email_verified
-        && request.auth.token.email in ["you@example.com", "partner@example.com"];
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'you@gmail.com',
+          'partner@gmail.com'
+        ];
     }
-    match /recipes/{recipe} {
-      allow read, write: if isFamily();
+
+    match /recipes/{recipeId} {
+      allow read, write: if isGuest();
     }
-    match /shoppingItems/{item} {
-      allow read, write: if isFamily();
+
+    match /shoppingItems/{itemId} {
+      allow read, write: if isGuest();
     }
-    match /mealPlan/{entry} {
-      allow read, write: if isFamily();
+
+    match /mealPlan/{entryId} {
+      allow read, write: if isGuest();
     }
   }
 }
 ```
-
 Favourites are stored on the recipe itself (`favourite: true`), so they need no rule change, unless your recipes block limits which fields a recipe may have.
 
 ## Adding or removing someone
