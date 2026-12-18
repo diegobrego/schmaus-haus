@@ -4,10 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schmaus Haus</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍲</text></svg>">
+<meta name="description" content="Unser Zuhause-Helfer: Kochbuch, Wochenplan, Einkaufsliste und Aufgaben.">
+<!-- Installable as an app (PWA): manifest, icons and the phone's own app settings. Paths are relative,
+     so they work under the GitHub Pages folder too. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#fbf5e9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Schmaus Haus">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>
   // Apply the saved theme before anything is drawn, so the page doesn't flash white.
   try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  // Chrome offers to install the app once; keep that offer for our own "App installieren" button.
+  window.installPrompt = null;
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.installPrompt = e; dispatchEvent(new Event("installable")); });
+  // The service worker keeps the app shell on the phone, so the installed app opens fast and offline.
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
 </script>
 <style>
   /* Design tokens. See STYLE.md before adding colours, sizes or motion: use these variables, never raw values. */
@@ -591,9 +609,9 @@
   }
   .menu-account { display: none; }
   @media (max-width: 480px) {
-    .menu-account { display: flex; justify-content: space-between; align-items: center; gap: .75rem;
+    .menu-account { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .75rem;
       margin-top: .4rem; padding: .7rem .4rem 0; border-top: var(--stroke) dashed var(--line); color: var(--muted); font-size: .85rem; }
-    .menu-account span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .menu-account span { flex: 1 1 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
   @keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
 
@@ -893,7 +911,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-  import { getFirestore, collection, doc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, increment }
+  import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, increment }
     from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
   // This config is not a secret: it only says which Firebase project to talk to.
@@ -909,7 +927,9 @@
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
-  const db = getFirestore(app);
+  // Firestore keeps a copy of the lists on the phone, so the app shows them (and takes changes) without a
+  // connection and syncs once it's back. Falls back to memory only where the browser can't store data.
+  const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
   const recipesRef = collection(db, "recipes");
   const shopRef = collection(db, "shoppingItems");
   const planRef = collection(db, "mealPlan");
@@ -992,6 +1012,8 @@
       errDomain: "Diese Webadresse darf sich noch nicht anmelden. Füge sie in Firebase unter Authentication → Settings → Authorized domains hinzu.",
       errNoGoogle: "Die Google-Anmeldung ist noch nicht eingeschaltet. Aktiviere sie in Firebase unter Authentication → Sign-in method.",
       errPopup: "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und versuche es erneut.",
+      installApp: "📲 App installieren", installHint: "Schmaus Haus als App auf den Startbildschirm?", installNow: "Installieren",
+      installIos: "Tippe unten auf „Teilen“ und dann auf „Zum Home-Bildschirm“.", installIosShort: "So geht's",
       errDenied: "Dafür hast du keine Berechtigung.", errOffline: "Die Datenbank ist gerade nicht erreichbar. Prüfe deine Verbindung.",
       months: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
       aisles: ["Obst & Gemüse", "Brot & Gebäck", "Milch & Käse", "Fleisch & Fisch", "Nudeln, Reis & Getreide",
@@ -1071,6 +1093,8 @@
       errDomain: "This web address isn't allowed to sign in yet. Add it in Firebase under Authentication → Settings → Authorized domains.",
       errNoGoogle: "Google sign-in isn't switched on yet. Enable it in Firebase under Authentication → Sign-in method.",
       errPopup: "Your browser blocked the sign-in window. Allow pop-ups for this page and try again.",
+      installApp: "📲 Install app", installHint: "Put Schmaus Haus on your home screen as an app?", installNow: "Install",
+      installIos: "Tap “Share” at the bottom, then “Add to Home Screen”.", installIosShort: "Show me how",
       errDenied: "You don't have permission to do that.", errOffline: "Can't reach the recipe database right now. Check your connection.",
       months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
       aisles: ["Fruit & veg", "Bread & bakery", "Dairy & cheese", "Meat & fish", "Pasta, rice & grains",
@@ -1253,6 +1277,7 @@
       el("span", { className: "nav-label", textContent: t(navKey(p.id)) }),
       el("small", { className: "nav-desc", textContent: t(navKey(p.id) + "Desc") })))),
     el("div", { className: "menu-account" }, el("span", { id: "menu-email" }),
+      el("button", { type: "button", className: "link", id: "menu-install", hidden: true, textContent: t("installApp"), onclick: install }),
       el("button", { type: "button", className: "link", textContent: t("signOut"), onclick: () => signOut(auth) })));
   $("tabs").ariaLabel = t("navLabel");
   $("menu-btn").querySelector(".nav-icon").innerHTML = navIcon("menu");
@@ -1338,6 +1363,7 @@
         todays.length ? t("homeToday", todays.join(", ")) : t("homePlanEmpty"));
 
     $("home-cards").replaceChildren(shop, planCard, todo, ideaBox, book);
+    if (loaded) hintInstall();
   }
 
   function rollIdea(not = null) {
@@ -1355,12 +1381,53 @@
     try { mode === "auto" ? localStorage.removeItem("theme") : localStorage.setItem("theme", mode); } catch {}
     $("theme").textContent = THEMES[mode][0];
     $("theme").title = $("theme").ariaLabel = THEMES[mode][1] + " " + t("tapToChange");
+    paintStatusBar();
   }
+  // The phone's status bar (and the installed app's title bar) takes the page colour.
+  function paintStatusBar() {
+    const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+    if (bg) document.querySelector('meta[name="theme-color"]').content = bg;
+  }
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintStatusBar);
   setTheme(document.documentElement.dataset.theme || "auto");
   $("theme").onclick = () => {
     const now = document.documentElement.dataset.theme || "auto";
     setTheme({ auto: "dark", dark: "light", light: "auto" }[now]);
   };
+
+  // ---------- install as an app ----------
+  // Android/Chrome: we keep the browser's install offer and show it from the menu and a hint on Start.
+  // iPhone/iPad: Safari has no install offer, so we explain the "Add to Home Screen" step instead.
+  const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const canInstall = () => !isStandalone() && (!!window.installPrompt || isIos);
+  function updateInstall() { $("menu-install").hidden = !canInstall(); }
+  async function install() {
+    if (window.installPrompt) {
+      const offer = window.installPrompt;
+      window.installPrompt = null;
+      updateInstall();
+      offer.prompt();
+      await offer.userChoice.catch(() => {});
+    } else if (isIos) {
+      toast(t("installIos"));
+    }
+  }
+  // A gentle hint on the Start page, at most once a week, never inside the installed app.
+  let installHinted = false;
+  function hintInstall() {
+    if (installHinted || !canInstall()) return;
+    installHinted = true;
+    try {
+      if (Date.now() - Number(localStorage.getItem("installHint") || 0) < 7 * 864e5) return;
+      localStorage.setItem("installHint", String(Date.now()));
+    } catch {}
+    toast(t("installHint"), isIos ? t("installIosShort") : t("installNow"), install);
+  }
+  addEventListener("installable", () => { updateInstall(); if (current === "home" && loaded) hintInstall(); });
+  addEventListener("appinstalled", () => { window.installPrompt = null; updateInstall(); });
+  updateInstall();
 
   $("lang").textContent = lang === "de" ? "EN" : "DE";
   $("lang").title = $("lang").ariaLabel = t("langSwitch");
