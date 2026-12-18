@@ -150,6 +150,7 @@
   }
   .tile.ticked { animation: tick .35s ease-out forwards; }
   @keyframes tick { to { transform: scale(.8); opacity: 0; } }
+  button.wide { display: block; width: 100%; margin-top: 2rem; padding: .8rem 1rem; font-weight: 600; }
   .hint-line { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 2rem; }
 
   dialog {
@@ -273,6 +274,7 @@
         <h2 class="section">Recently bought</h2>
         <div id="recent" class="tiles"></div>
       </div>
+      <button type="button" id="to-cookbook" class="wide">📖 What could we cook? Open the cookbook</button>
       <p class="hint-line">Tap an item when it's in the basket. Long-press it to change the amount or aisle.</p>
     </div>
   </section>
@@ -811,6 +813,7 @@
   }
 
   $("add-input").oninput = renderSuggestions;
+  $("to-cookbook").onclick = () => go("#book");
   $("add-form").onsubmit = (e) => {
     e.preventDefault();
     const text = $("add-input").value.trim();
