@@ -512,6 +512,17 @@
   .meal { border-radius: var(--radius-s); box-shadow: none; font-weight: 700; }
   .meal.empty { border: var(--stroke) dashed var(--line); box-shadow: none; }
   .plan-recipes button { border-radius: var(--radius-s); box-shadow: none; }
+  .plan-recipes .meta.fits { color: var(--ink); font-weight: 600; }
+
+  /* Leftover tip under the week: recipes that use up the rest of a big pack. */
+  .leftovers { margin-top: .9rem; }
+  .leftovers ul { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .35rem; }
+  .leftovers li button {
+    width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; text-align: left;
+    padding: .5rem .75rem; border-radius: var(--radius-s); box-shadow: none; background: var(--soft);
+  }
+  .leftovers li b { font: 800 1rem/1.25 var(--display); overflow-wrap: anywhere; }
+  .leftovers li small { color: var(--muted); font-size: .85rem; }
 
   /* Dialogs, toast, errors */
   dialog {
@@ -755,6 +766,7 @@
     <div class="list-head"><button type="button" id="meals-toggle" class="link"></button></div>
     <p id="plan-off" class="center" hidden data-i18n-html="planOff"></p>
     <div id="plan-days" class="days"></div>
+    <div id="plan-leftovers" class="home-card c-plan leftovers" hidden></div>
     <button type="button" id="plan-shop" class="primary wide" data-i18n="planShop">🛒 Add ingredients to shopping list</button>
     <p class="hint-line" data-i18n="planHint"></p>
   </section>
@@ -981,6 +993,8 @@
       planShop: "🛒 Zutaten auf die Einkaufsliste",
       planHint: "Was einer von euch einträgt, sieht der andere sofort. Tippe auf ein Gericht, um das Rezept zu öffnen.",
       planOff: "Der Wochenplan ist in der Datenbank noch nicht freigeschaltet. Füge die <code>mealPlan</code>-Zeilen zu deinen Firestore-Regeln hinzu (siehe README) und lade neu.",
+      leftoversTitle: "Reste-Tipp", leftoversHint: "Diese Rezepte brauchen auf, was von euren Gerichten diese Woche übrig bleibt.",
+      alsoWith: (x) => `Auch mit ${x}`, pickFits: "Passt zu eurer Woche", pickAll: "Alle Rezepte",
       backToPlan: "← Zurück zum Wochenplan", pickWeekTitle: (r) => `Zutaten für ${r}`,
       pickWeekHint: "Gerichte ab heute. Alles, was noch nicht auf der Liste steht, ist schon ausgewählt.",
       navLabel: "Hauptmenü", menu: "Menü", navHome: "Start", navBook: "Kochbuch", navPlan: "Wochenplan", navList: "Einkaufsliste", navTodo: "Aufgaben",
@@ -1062,6 +1076,8 @@
       planShop: "🛒 Add ingredients to shopping list",
       planHint: "Whatever one of you plans shows up for the other right away. Tap a meal to open its recipe.",
       planOff: "The meal plan isn't switched on in the database yet. Add the <code>mealPlan</code> lines to your Firestore rules (see README), then reload.",
+      leftoversTitle: "Leftover tip", leftoversHint: "These recipes use up what this week's meals leave over.",
+      alsoWith: (x) => `Also uses ${x}`, pickFits: "Goes with your week", pickAll: "All recipes",
       backToPlan: "← Back to meal plan", pickWeekTitle: (r) => `Ingredients for ${r}`,
       pickWeekHint: "Meals from today on. Everything not on the list yet is already selected.",
       navLabel: "Main menu", menu: "Menu", navHome: "Home", navBook: "Cookbook", navPlan: "Meal plan", navList: "Shopping list", navTodo: "To-dos",
@@ -2182,6 +2198,80 @@
       .sort((a, b) => a.date.localeCompare(b.date) || SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
   };
 
+
+  // ---------- leftovers: recipes that use up the rest of a big pack ----------
+  // Only ingredients that usually come in bigger packs than one meal needs and spoil within days
+  // (a 1 kg bag of carrots, a cup of cream, a bunch of parsley). Pasta, rice, meat, onions or spices
+  // are left out on purpose: they're used up or keep for weeks. Same word rules as CATALOG:
+  // "=" must be a whole word; the second list holds words that rule a line out ("Tomatenmark").
+  const BULK = [
+    ["Karotten", "karotte|möhre|möhrchen|carrot"],
+    ["Tomaten", "tomate|tomato", "tomatenmark|passiert|passata|dose|stückig|soße|sauce|ketchup|paste"],
+    ["Kartoffeln", "kartoffel|potato", "süßkartoffel|sweet potato|püree|kloß|knödel|stärke|starch"],
+    ["Kohl", "weißkohl|rotkohl|wirsing|spitzkohl|chinakohl|grünkohl|=kohl|weißkraut|rotkraut|blaukraut|=kraut|cabbage|=kale", "sauerkraut"],
+    ["Blumenkohl", "blumenkohl|cauliflower"],
+    ["Sellerie", "sellerie|celery"],
+    ["Lauch", "lauch|porree|=leek|leeks", "schnittlauch|bärlauch|lauchzwiebel"],
+    ["Frühlingszwiebeln", "frühlingszwiebel|lauchzwiebel|spring onion|scallion"],
+    ["Paprika", "paprika|bell pepper", "pulver|edelsüß|rosenscharf|geräuchert|gewürz|=tl|powder"],
+    ["Kürbis", "kürbis|hokkaido|butternut|pumpkin|squash", "kerne|seeds"],
+    ["Rote Bete", "rote bete|rote beete|beetroot"],
+    ["Spinat", "spinat|spinach"],
+    ["Rucola", "rucola|rauke|rocket|arugula"],
+    ["Champignons", "champignon|pilz|mushroom"],
+    ["Ingwer", "ingwer|ginger", "pulver|gemahlen|powder|ground"],
+    ["Petersilie", "petersilie|parsley", "getrocknet|gerebelt|dried"],
+    ["Koriander", "koriandergrün|=koriander|cilantro|coriander leaves", "samen|gemahlen|seeds|ground|=tl"],
+    ["Basilikum", "basilikum|basil", "getrocknet|gerebelt|dried"],
+    ["Dill", "=dill", "getrocknet|gerebelt|dried"],
+    ["Schnittlauch", "schnittlauch|chives"],
+    ["Minze", "minze|=mint", "getrocknet|dried"],
+    ["Thymian", "thymian|thyme", "getrocknet|gerebelt|dried|=tl"],
+    ["Rosmarin", "rosmarin|rosemary", "getrocknet|gerebelt|dried|=tl"],
+    ["Sahne", "sahne|=cream", "saure sahne|sour cream|sahnemeerrettich|=eis|ice cream|cream cheese"],
+    ["Schmand", "schmand|saure sahne|sour cream"],
+    ["Crème fraîche", "crème fraîche|creme fraiche|crème fraiche"],
+    ["Kokosmilch", "kokosmilch|coconut milk"],
+    ["Joghurt", "joghurt|jogurt|yoghurt|yogurt"],
+    ["Quark", "quark"],
+    ["Feta", "feta|hirtenkäse|schafskäse"],
+    ["Ricotta", "ricotta"],
+    ["Mascarpone", "mascarpone"],
+    ["Buttermilch", "buttermilch|buttermilk"],
+  ].map(([name, words, not = ""]) => ({ name, words: words.split("|"), not: not ? not.split("|") : [] }));
+
+  const hasWord = (text, words, list) => list.some((w) => w[0] === "=" ? words.includes(w.slice(1)) : text.includes(w));
+
+  // The big-pack ingredients in a recipe, as a Set of BULK names. Cached per ingredient text.
+  const bulkCache = new Map();
+  function bulkOf(recipe) {
+    const text = recipe?.ingredients || "";
+    if (!bulkCache.has(text)) {
+      const found = new Set();
+      for (const line of lines(text)) {
+        const low = line.toLowerCase();
+        const words = low.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+        for (const b of BULK) if (hasWord(low, words, b.words) && !hasWord(low, words, b.not)) found.add(b.name);
+      }
+      bulkCache.set(text, found);
+    }
+    return bulkCache.get(text);
+  }
+
+  // Recipes (not planned yet) that share the most big-pack ingredients with the given ones.
+  // Returns [{ recipe, shared: ["Karotten", "Sahne"] }], best first.
+  function leftoverIdeas(planned, max = 3) {
+    const have = new Set(planned.flatMap((r) => [...bulkOf(r)]));
+    const skip = new Set(planned.map((r) => r.id));
+    if (!have.size) return [];
+    return recipes.filter((r) => !skip.has(r.id))
+      .map((recipe) => ({ recipe, shared: [...bulkOf(recipe)].filter((n) => have.has(n)) }))
+      .filter((x) => x.shared.length)
+      .sort((a, b) => b.shared.length - a.shared.length || !!b.recipe.favourite - !!a.recipe.favourite || byTitle(a.recipe, b.recipe))
+      .slice(0, max);
+  }
+  const alsoWith = (shared) => t("alsoWith", shared.slice(0, 3).join(", "));
+
   let planWeek = weekOf();
   // How many meals a day to show: 1 = dinner, 2 = lunch + dinner, 3 = all. Each phone remembers it.
   let mealsShown = 1;
@@ -2216,6 +2306,24 @@
     }));
     $("plan-shop").disabled = planOff ||
       !weekEntries(planWeek).some((e) => e.date >= today && lines(recipeOf(e)?.ingredients).length);
+    renderLeftovers(today);
+  }
+
+  // "Reste-Tipp": recipes that use up what this week's recipes leave over. Hidden for past weeks.
+  function renderLeftovers(today) {
+    const box = $("plan-leftovers");
+    const planned = weekEntries(planWeek).map(recipeOf).filter(Boolean);
+    const ideas = planOff || dayKey(addDays(parseDay(planWeek), 6)) < today ? [] : leftoverIdeas(planned);
+    box.hidden = !ideas.length;
+    box.replaceChildren(...(ideas.length ? [
+      el("span", { className: "home-icon", innerHTML: doodle("🥕") }),
+      el("div", { className: "home-body" },
+        el("span", { className: "home-title", textContent: t("leftoversTitle") }),
+        el("small", { textContent: t("leftoversHint") }),
+        el("ul", {}, ...ideas.map(({ recipe, shared }) => el("li", {},
+          el("button", { type: "button", onclick: () => openRecipe(recipe.id) },
+            el("b", { textContent: recipe.title }), el("small", { textContent: alsoWith(shared) })))))),
+    ] : []));
   }
 
   function slotRow(date, slot, entry, withLabel) {
@@ -2259,10 +2367,19 @@
     const matches = recipes.filter((r) => !query ||
       [r.title, r.category, r.ingredients].some((f) => (f || "").toLowerCase().includes(query)))
       .sort((a, b) => !!b.favourite - !!a.favourite || byTitle(a, b));
+    // Without a search: first the recipes that use up leftovers from the rest of this week.
+    const others = weekEntries(weekOf(choosing.date)).filter((e) => e.id !== `${choosing.date}_${choosing.slot}`);
+    const fits = query ? [] : leftoverIdeas(others.map(recipeOf).filter(Boolean));
+    const fitIds = new Set(fits.map((x) => x.recipe.id));
+    const row = (r, shared) => el("li", {}, el("button", { type: "button", onclick: () => saveMeal({ recipeId: r.id, title: r.title }) },
+      el("span", {}, r.favourite && el("span", { className: "heart", textContent: "♥ " }), r.title),
+      el("span", { className: "meta" + (shared ? " fits" : ""), textContent: shared ? alsoWith(shared) : r.category || "" })));
     $("plan-recipes").replaceChildren(...(matches.length
-      ? matches.map((r) => el("li", {}, el("button", { type: "button", onclick: () => saveMeal({ recipeId: r.id, title: r.title }) },
-          el("span", {}, r.favourite && el("span", { className: "heart", textContent: "♥ " }), r.title),
-          el("span", { className: "meta", textContent: r.category || "" }))))
+      ? [
+        ...(fits.length ? [el("li", { className: "pick-group", textContent: t("pickFits") }), ...fits.map((x) => row(x.recipe, x.shared)),
+          el("li", { className: "pick-group", textContent: t("pickAll") })] : []),
+        ...matches.filter((r) => !fitIds.has(r.id)).map((r) => row(r)),
+      ]
       : [el("li", {}, el("p", { textContent: recipes.length ? t("nothingMatches", $("plan-search").value.trim()) : t("noRecipes") }))]));
   }
 
