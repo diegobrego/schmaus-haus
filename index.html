@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -57,6 +57,7 @@
   #userbox { display: flex; align-items: center; gap: .75rem; font-size: .85rem; color: var(--muted); min-width: 0; }
   header h1, #signout { white-space: nowrap; }
   header .right { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+  #lang { font-weight: 600; font-size: .85rem; color: var(--muted); }
   #theme { font-size: 1.15rem; line-height: 1; color: var(--muted); }
   #useremail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (max-width: 480px) {
@@ -261,35 +262,36 @@
   <div class="right">
     <div id="userbox" hidden>
       <span id="useremail"></span>
-      <button id="signout" class="link">Sign out</button>
+      <button id="signout" class="link" data-i18n="signOut">Sign out</button>
     </div>
+    <button id="lang" class="link" type="button"></button>
     <button id="theme" class="link" type="button"></button>
   </div>
 </header>
 
 <nav id="tabs" hidden>
-  <a href="#book" id="tab-book">📖 Cookbook</a>
-  <a href="#list" id="tab-list">🛒 Shopping list<span id="list-count"></span></a>
+  <a href="#book" id="tab-book" data-i18n="tabBook">📖 Cookbook</a>
+  <a href="#list" id="tab-list"><span data-i18n="tabList">🛒 Shopping list</span><span id="list-count"></span></a>
 </nav>
 
 <main>
-  <section id="view-loading" class="center">Loading…</section>
+  <section id="view-loading" class="center" data-i18n="loading">Loading…</section>
 
   <section id="view-signedout" class="center" hidden>
-    <p>Our family recipe book. Sign in to open it.</p>
-    <button id="signin" class="primary">Sign in with Google</button>
+    <p data-i18n="signedOut">Our family recipe book. Sign in to open it.</p>
+    <button id="signin" class="primary" data-i18n="signIn">Sign in with Google</button>
   </section>
 
   <section id="view-denied" class="center" hidden>
-    <p>You're signed in as <strong id="denied-email"></strong>, but that account isn't on the guest list yet.</p>
-    <p>Ask whoever runs the cookbook to add you, then reload this page.</p>
-    <button id="denied-signout">Use a different account</button>
+    <p><span data-i18n="denied1">You're signed in as</span> <strong id="denied-email"></strong><span data-i18n="denied2">, but that account isn't on the guest list yet.</span></p>
+    <p data-i18n="denied3">Ask whoever runs the cookbook to add you, then reload this page.</p>
+    <button id="denied-signout" data-i18n="otherAccount">Use a different account</button>
   </section>
 
   <section id="view-book" hidden>
     <div class="toolbar">
-      <input type="search" id="search" placeholder="Search recipes" aria-label="Search recipes">
-      <button id="new" class="primary">New recipe</button>
+      <input type="search" id="search" placeholder="Search recipes" aria-label="Search recipes" data-i18n-placeholder="searchRecipes">
+      <button id="new" class="primary" data-i18n="newRecipe">New recipe</button>
     </div>
     <div id="groups"></div>
     <p id="empty" class="center" hidden></p>
@@ -297,11 +299,11 @@
 
   <section id="view-recipe" class="recipe" hidden>
     <div class="actions">
-      <button class="link" id="back">← All recipes</button>
+      <button class="link" id="back" data-i18n="allRecipes">← All recipes</button>
       <span>
         <button id="fav" aria-pressed="false">♡ Favourite</button>
-        <button id="edit">Edit</button>
-        <button id="delete" class="danger">Delete</button>
+        <button id="edit" data-i18n="edit">Edit</button>
+        <button id="delete" class="danger" data-i18n="delete">Delete</button>
       </span>
     </div>
     <div id="recipe-body"></div>
@@ -309,11 +311,11 @@
 
   <section id="view-pick" hidden>
     <div class="actions">
-      <button class="link" id="pick-back">← Back to recipe</button>
+      <button class="link" id="pick-back" data-i18n="backToRecipe">← Back to recipe</button>
       <button class="link" id="pick-all">Select all</button>
     </div>
     <h2 id="pick-title"></h2>
-    <p class="hint">Tap everything you need to buy.</p>
+    <p class="hint" data-i18n="pickHint">Tap everything you need to buy.</p>
     <ul id="pick-list" class="picks"></ul>
     <div class="pick-bar"><button class="primary" id="pick-add" disabled>Add to shopping list</button></div>
   </section>
@@ -322,22 +324,22 @@
     <form id="form">
       <h2 id="form-title">New recipe</h2>
       <div class="row">
-        <div><label for="f-title">Name</label><input id="f-title" name="title" required maxlength="200"></div>
-        <div><label for="f-servings">Serves</label><input id="f-servings" name="servings" placeholder="4"></div>
-        <div><label for="f-time">Time</label><input id="f-time" name="time" placeholder="45 min"></div>
+        <div><label for="f-title" data-i18n="name">Name</label><input id="f-title" name="title" required maxlength="200"></div>
+        <div><label for="f-servings" data-i18n="serves">Serves</label><input id="f-servings" name="servings" placeholder="4"></div>
+        <div><label for="f-time" data-i18n="time">Time</label><input id="f-time" name="time" placeholder="45 min"></div>
       </div>
-      <label for="f-category">Category <span class="hint">e.g. Soups, Baking, Mains</span></label>
+      <label for="f-category"><span data-i18n="category">Category</span> <span class="hint" data-i18n="categoryHint">e.g. Soups, Baking, Mains</span></label>
       <input id="f-category" name="category" list="categories" autocomplete="off">
       <datalist id="categories"></datalist>
-      <label for="f-ingredients">Ingredients <span class="hint">one per line</span></label>
+      <label for="f-ingredients"><span data-i18n="ingredients">Ingredients</span> <span class="hint" data-i18n="onePerLine">one per line</span></label>
       <textarea id="f-ingredients" name="ingredients" rows="8"></textarea>
-      <label for="f-steps">Steps <span class="hint">one step per line</span></label>
+      <label for="f-steps"><span data-i18n="steps">Steps</span> <span class="hint" data-i18n="oneStepPerLine">one step per line</span></label>
       <textarea id="f-steps" name="steps" rows="10"></textarea>
-      <label for="f-notes">Notes <span class="hint">optional</span></label>
+      <label for="f-notes"><span data-i18n="notes">Notes</span> <span class="hint" data-i18n="optional">optional</span></label>
       <textarea id="f-notes" name="notes" rows="3"></textarea>
       <div class="actions" style="margin-top: 1.5rem">
-        <button type="button" id="cancel">Cancel</button>
-        <button type="submit" class="primary" id="save">Save recipe</button>
+        <button type="button" id="cancel" data-i18n="cancel">Cancel</button>
+        <button type="submit" class="primary" id="save" data-i18n="saveRecipe">Save recipe</button>
       </div>
     </form>
   </section>
@@ -345,64 +347,64 @@
     <!-- Bar pinned to the bottom of the screen, with suggestions opening above it (like Bring). -->
     <div id="add-dock">
       <div id="suggest" hidden>
-        <h2 class="section">Tap to add</h2>
+        <h2 class="section" data-i18n="tapToAdd">Tap to add</h2>
         <div id="suggest-tiles" class="tiles"></div>
       </div>
       <form id="add-form" class="toolbar">
-        <input type="search" id="add-input" placeholder="Add an item, e.g. 2 l Milch" aria-label="Add an item"
+        <input type="search" id="add-input" placeholder="Add an item, e.g. 2 l Milch" aria-label="Add an item" data-i18n-placeholder="addPlaceholder"
                autocomplete="off" enterkeyhint="done">
-        <button type="submit" class="primary">Add</button>
+        <button type="submit" class="primary" data-i18n="add">Add</button>
       </form>
     </div>
     <div class="list-head">
       <button type="button" id="group-toggle" class="link"></button>
     </div>
     <div id="shop-body">
-      <p id="shop-off" class="center" hidden>
+      <p id="shop-off" class="center" hidden data-i18n-html="shopOff">
         The shopping list isn't switched on in the database yet.
         Add the <code>shoppingItems</code> lines to your Firestore rules (see README), then reload.
       </p>
-      <p id="shop-empty" class="center" hidden>Nothing to buy right now. 🎉</p>
+      <p id="shop-empty" class="center" hidden data-i18n="shopEmpty">Nothing to buy right now. 🎉</p>
       <div id="shop-groups"></div>
       <div id="most-box" hidden>
-        <h2 class="section">Most selected</h2>
+        <h2 class="section" data-i18n="mostSelected">Most selected</h2>
         <div id="most" class="tiles"></div>
       </div>
       <div id="recent-box" hidden>
-        <h2 class="section">Recently bought</h2>
+        <h2 class="section" data-i18n="recentlyBought">Recently bought</h2>
         <div id="recent" class="tiles"></div>
       </div>
       <div id="season-box">
         <h2 class="section" id="season-title"></h2>
-        <p class="sub">Regional aus Deutschland, gerade frisch. Tippen zum Hinzufügen.</p>
+        <p class="sub" data-i18n="seasonSub">Regional aus Deutschland, gerade frisch. Tippen zum Hinzufügen.</p>
         <div id="season" class="tiles"></div>
       </div>
       <div id="browse-box">
-        <h2 class="section">Alles für den Haushalt</h2>
+        <h2 class="section" data-i18n="household">Alles für den Haushalt</h2>
         <div id="browse"></div>
       </div>
-      <button type="button" id="to-cookbook" class="wide">📖 What could we cook? Open the cookbook</button>
-      <p class="hint-line">Tap an item when it's in the basket. Long-press it to add details like "2 Stück" or "vegan".</p>
+      <button type="button" id="to-cookbook" class="wide" data-i18n="toCookbook">📖 What could we cook? Open the cookbook</button>
+      <p class="hint-line" data-i18n="listHint">Tap an item when it's in the basket. Long-press it to add details like "2 Stück" or "vegan".</p>
     </div>
   </section>
 </main>
 
 <dialog id="item-dialog">
   <form id="item-form" method="dialog">
-    <h2>Item details</h2>
-    <label for="i-name">Name</label>
+    <h2 data-i18n="itemDetails">Item details</h2>
+    <label for="i-name" data-i18n="name">Name</label>
     <input id="i-name" required maxlength="100" autocomplete="off">
-    <label for="i-spec">Details <span class="hint">shown under the name</span></label>
-    <input id="i-spec" maxlength="100" placeholder="2 Stück, vegan, bio…" autocomplete="off">
+    <label for="i-spec"><span data-i18n="details">Details</span> <span class="hint" data-i18n="detailsHint">shown under the name</span></label>
+    <input id="i-spec" maxlength="100" placeholder="2 Stück, vegan, bio…" data-i18n-placeholder="detailsPlaceholder" autocomplete="off">
     <div id="i-chips" class="chips"></div>
-    <label for="i-aisle">Aisle</label>
+    <label for="i-aisle" data-i18n="aisle">Aisle</label>
     <select id="i-aisle"></select>
     <p class="who" id="i-who"></p>
     <div class="actions">
       <button type="button" class="danger" id="i-delete">Remove</button>
       <span>
-        <button type="button" id="i-cancel">Cancel</button>
-        <button type="submit" class="primary">Save</button>
+        <button type="button" id="i-cancel" data-i18n="cancel">Cancel</button>
+        <button type="submit" class="primary" data-i18n="save">Save</button>
       </span>
     </div>
   </form>
@@ -435,10 +437,116 @@
   const recipesRef = collection(db, "recipes");
   const shopRef = collection(db, "shoppingItems");
 
+  // ---------- language ----------
+  // German is the default. Every text the app shows must exist in both languages here.
+  const STRINGS = {
+    de: {
+      signOut: "Abmelden", tabBook: "📖 Kochbuch", tabList: "🛒 Einkaufsliste", loading: "Lädt…",
+      signedOut: "Unser Familienkochbuch. Melde dich an, um es zu öffnen.", signIn: "Mit Google anmelden",
+      denied1: "Du bist angemeldet als", denied2: ", aber dieses Konto steht noch nicht auf der Gästeliste.",
+      denied3: "Bitte die Person, die das Kochbuch verwaltet, dich hinzuzufügen, und lade die Seite dann neu.",
+      otherAccount: "Anderes Konto verwenden", searchRecipes: "Rezepte suchen", newRecipe: "Neues Rezept",
+      allRecipes: "← Alle Rezepte", edit: "Bearbeiten", delete: "Löschen", backToRecipe: "← Zurück zum Rezept",
+      pickHint: "Tippe alles an, was du kaufen musst.", name: "Name", serves: "Portionen", time: "Zeit",
+      category: "Kategorie", categoryHint: "z. B. Suppen, Backen, Hauptgerichte", ingredients: "Zutaten",
+      onePerLine: "eine pro Zeile", steps: "Zubereitung", oneStepPerLine: "ein Schritt pro Zeile", notes: "Notizen",
+      optional: "optional", cancel: "Abbrechen", saveRecipe: "Rezept speichern", saving: "Speichert…",
+      tapToAdd: "Tippen zum Hinzufügen", addPlaceholder: "Artikel hinzufügen, z. B. 2 l Milch", add: "Hinzufügen",
+      shopOff: "Die Einkaufsliste ist in der Datenbank noch nicht freigeschaltet. Füge die <code>shoppingItems</code>-Zeilen zu deinen Firestore-Regeln hinzu (siehe README) und lade neu.",
+      shopEmpty: "Gerade nichts zu kaufen. 🎉", mostSelected: "Am häufigsten gewählt", recentlyBought: "Zuletzt gekauft",
+      seasonSub: "Regional aus Deutschland, gerade frisch. Tippen zum Hinzufügen.", household: "Alles für den Haushalt",
+      toCookbook: "📖 Was könnten wir kochen? Zum Kochbuch",
+      listHint: "Tippe einen Artikel an, wenn er im Korb ist. Lange drücken für Details wie „2 Stück“ oder „vegan“.",
+      itemDetails: "Artikeldetails", details: "Details", detailsHint: "steht unter dem Namen",
+      detailsPlaceholder: "2 Stück, vegan, bio…", aisle: "Gang", save: "Speichern",
+      other: "Sonstiges", favs: "♥ Favoriten", favourite: "Favorit", serving: (n) => `${n} Portionen`,
+      servingShort: (n) => `${n} Port.`, nothingMatches: (q) => `Nichts passt zu „${q}“.`,
+      noRecipes: "Noch keine Rezepte. Leg das erste an!", addToList: "🛒 Auf die Einkaufsliste",
+      lastEdited: (by, when) => `Zuletzt bearbeitet von ${by}` + (when ? ` am ${when}` : ""),
+      confirmDelete: (t) => `„${t}“ löschen? Das kann nicht rückgängig gemacht werden.`,
+      editRecipe: "Rezept bearbeiten", addedBy: (by) => `hinzugefügt von ${by}`, forRecipe: (r) => `für ${r}`,
+      addedByOn: (by, when) => `Hinzugefügt von ${by}` + (when ? ` am ${when}` : ""),
+      sortOn: "☰ Nach Gang sortiert: an", sortOff: "▦ Nach Gang sortiert: aus", seasonTitle: (m) => `Saisonal im ${m}`,
+      isOnList: (n) => `${n} steht auf der Liste.`, addDetails: "Details hinzufügen", onList: "auf der Liste",
+      adds: (n, spec) => `fügt ${n} hinzu` + (spec ? ` (${spec})` : ""), alreadyOnList: "steht schon auf der Liste",
+      selectNone: "Keine auswählen", selectAll: "Alle auswählen", addToListPlain: "Auf die Einkaufsliste",
+      addN: (n) => `${n} ${n === 1 ? "Artikel" : "Artikel"} auf die Einkaufsliste`,
+      addedN: (n) => `${n} Artikel zur Einkaufsliste hinzugefügt.`, openList: "Liste öffnen",
+      forget: "Vergessen", remove: "Entfernen",
+      themeAuto: "Design: wie dein Handy", themeDark: "Design: dunkel", themeLight: "Design: hell", tapToChange: "(tippen zum Ändern)",
+      langSwitch: "Switch to English",
+      errDomain: "Diese Webadresse darf sich noch nicht anmelden. Füge sie in Firebase unter Authentication → Settings → Authorized domains hinzu.",
+      errNoGoogle: "Die Google-Anmeldung ist noch nicht eingeschaltet. Aktiviere sie in Firebase unter Authentication → Sign-in method.",
+      errPopup: "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und versuche es erneut.",
+      errDenied: "Dafür hast du keine Berechtigung.", errOffline: "Die Datenbank ist gerade nicht erreichbar. Prüfe deine Verbindung.",
+      months: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+      aisles: ["Obst & Gemüse", "Brot & Gebäck", "Milch & Käse", "Fleisch & Fisch", "Nudeln, Reis & Getreide",
+        "Vorrat & Konserven", "Gewürze & Backen", "Tiefkühl", "Süßes & Snacks", "Getränke", "Haushalt", "Pflege", "Sonstiges"],
+    },
+    en: {
+      signOut: "Sign out", tabBook: "📖 Cookbook", tabList: "🛒 Shopping list", loading: "Loading…",
+      signedOut: "Our family recipe book. Sign in to open it.", signIn: "Sign in with Google",
+      denied1: "You're signed in as", denied2: ", but that account isn't on the guest list yet.",
+      denied3: "Ask whoever runs the cookbook to add you, then reload this page.",
+      otherAccount: "Use a different account", searchRecipes: "Search recipes", newRecipe: "New recipe",
+      allRecipes: "← All recipes", edit: "Edit", delete: "Delete", backToRecipe: "← Back to recipe",
+      pickHint: "Tap everything you need to buy.", name: "Name", serves: "Serves", time: "Time",
+      category: "Category", categoryHint: "e.g. Soups, Baking, Mains", ingredients: "Ingredients",
+      onePerLine: "one per line", steps: "Steps", oneStepPerLine: "one step per line", notes: "Notes",
+      optional: "optional", cancel: "Cancel", saveRecipe: "Save recipe", saving: "Saving…",
+      tapToAdd: "Tap to add", addPlaceholder: "Add an item, e.g. 2 l Milch", add: "Add",
+      shopOff: "The shopping list isn't switched on in the database yet. Add the <code>shoppingItems</code> lines to your Firestore rules (see README), then reload.",
+      shopEmpty: "Nothing to buy right now. 🎉", mostSelected: "Most selected", recentlyBought: "Recently bought",
+      seasonSub: "Regional from Germany, fresh right now. Tap to add.", household: "Everything for the household",
+      toCookbook: "📖 What could we cook? Open the cookbook",
+      listHint: "Tap an item when it's in the basket. Long-press it to add details like \"2 Stück\" or \"vegan\".",
+      itemDetails: "Item details", details: "Details", detailsHint: "shown under the name",
+      detailsPlaceholder: "2 pieces, vegan, organic…", aisle: "Aisle", save: "Save",
+      other: "Other", favs: "♥ Favourites", favourite: "Favourite", serving: (n) => `Serves ${n}`,
+      servingShort: (n) => `serves ${n}`, nothingMatches: (q) => `Nothing matches "${q}".`,
+      noRecipes: "No recipes yet. Add the first one!", addToList: "🛒 Add to shopping list",
+      lastEdited: (by, when) => `Last edited by ${by}` + (when ? ` on ${when}` : ""),
+      confirmDelete: (t) => `Delete "${t}"? This can't be undone.`,
+      editRecipe: "Edit recipe", addedBy: (by) => `added by ${by}`, forRecipe: (r) => `for ${r}`,
+      addedByOn: (by, when) => `Added by ${by}` + (when ? ` on ${when}` : ""),
+      sortOn: "☰ Sort by aisle: on", sortOff: "▦ Sort by aisle: off", seasonTitle: (m) => `In season in ${m}`,
+      isOnList: (n) => `${n} is on the list.`, addDetails: "Add details", onList: "on list",
+      adds: (n, spec) => `adds ${n}` + (spec ? ` (${spec})` : ""), alreadyOnList: "already on the list",
+      selectNone: "Select none", selectAll: "Select all", addToListPlain: "Add to shopping list",
+      addN: (n) => `Add ${n} ${n === 1 ? "item" : "items"} to shopping list`,
+      addedN: (n) => `Added ${n} ${n === 1 ? "item" : "items"} to the shopping list.`, openList: "Open list",
+      forget: "Forget item", remove: "Remove",
+      themeAuto: "Theme: like your phone", themeDark: "Theme: dark", themeLight: "Theme: light", tapToChange: "(tap to change)",
+      langSwitch: "Auf Deutsch umstellen",
+      errDomain: "This web address isn't allowed to sign in yet. Add it in Firebase under Authentication → Settings → Authorized domains.",
+      errNoGoogle: "Google sign-in isn't switched on yet. Enable it in Firebase under Authentication → Sign-in method.",
+      errPopup: "Your browser blocked the sign-in window. Allow pop-ups for this page and try again.",
+      errDenied: "You don't have permission to do that.", errOffline: "Can't reach the recipe database right now. Check your connection.",
+      months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      aisles: ["Fruit & veg", "Bread & bakery", "Dairy & cheese", "Meat & fish", "Pasta, rice & grains",
+        "Pantry & tins", "Spices & baking", "Frozen", "Sweets & snacks", "Drinks", "Household", "Personal care", "Other"],
+    },
+  };
+  let lang = "de";
+  try { lang = localStorage.getItem("lang") === "en" ? "en" : "de"; } catch {}
+  document.documentElement.lang = lang;
+  const t = (key, ...args) => {
+    const v = STRINGS[lang][key] ?? STRINGS.de[key];
+    return typeof v === "function" ? v(...args) : v;
+  };
+  const fmtDate = (d) => d.toLocaleDateString(lang === "de" ? "de-DE" : "en-GB");
+  // Fills in every element marked with data-i18n (text), data-i18n-html (our own markup) or data-i18n-placeholder.
+  for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
+  for (const node of document.querySelectorAll("[data-i18n-html]")) node.innerHTML = t(node.dataset.i18nHtml);
+  for (const node of document.querySelectorAll("[data-i18n-placeholder]")) {
+    node.placeholder = t(node.dataset.i18nPlaceholder);
+    if (node.hasAttribute("aria-label")) node.ariaLabel = node.placeholder;
+  }
+
   const FIELDS = ["title", "category", "servings", "time", "ingredients", "steps", "notes"];
   const VIEWS = ["loading", "signedout", "denied", "book", "recipe", "form", "list", "pick"];
-  const OTHER = "Other";
-  const FAVS = "♥ Favourites";
+  const OTHER = t("other");
+  const FAVS = t("favs");
 
   let recipes = [];
   let items = [];         // every shopping item ever used; done = already bought
@@ -479,11 +587,11 @@
   const byTitle = (a, b) => (a.title || "").localeCompare(b.title || "", undefined, { sensitivity: "base" });
 
   const FRIENDLY_ERRORS = {
-    "auth/unauthorized-domain": "This web address isn't allowed to sign in yet. Add it in Firebase under Authentication → Settings → Authorized domains.",
-    "auth/operation-not-allowed": "Google sign-in isn't switched on yet. Enable it in Firebase under Authentication → Sign-in method.",
-    "auth/popup-blocked": "Your browser blocked the sign-in window. Allow pop-ups for this page and try again.",
-    "permission-denied": "You don't have permission to do that.",
-    "unavailable": "Can't reach the recipe database right now. Check your connection.",
+    "auth/unauthorized-domain": t("errDomain"),
+    "auth/operation-not-allowed": t("errNoGoogle"),
+    "auth/popup-blocked": t("errPopup"),
+    "permission-denied": t("errDenied"),
+    "unavailable": t("errOffline"),
   };
 
   function showError(err) {
@@ -536,18 +644,25 @@
   // ---------- theme ----------
   // The button cycles: like the phone → dark → light. The choice is remembered on this device.
 
-  const THEMES = { auto: ["◐", "Theme: like your phone"], dark: ["☾", "Theme: dark"], light: ["☀", "Theme: light"] };
-  function setTheme(t) {
-    if (t === "auto") delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = t;
-    try { t === "auto" ? localStorage.removeItem("theme") : localStorage.setItem("theme", t); } catch {}
-    $("theme").textContent = THEMES[t][0];
-    $("theme").title = $("theme").ariaLabel = THEMES[t][1] + " (tap to change)";
+  const THEMES = { auto: ["◐", t("themeAuto")], dark: ["☾", t("themeDark")], light: ["☀", t("themeLight")] };
+  function setTheme(mode) {
+    if (mode === "auto") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = mode;
+    try { mode === "auto" ? localStorage.removeItem("theme") : localStorage.setItem("theme", mode); } catch {}
+    $("theme").textContent = THEMES[mode][0];
+    $("theme").title = $("theme").ariaLabel = THEMES[mode][1] + " " + t("tapToChange");
   }
   setTheme(document.documentElement.dataset.theme || "auto");
   $("theme").onclick = () => {
     const now = document.documentElement.dataset.theme || "auto";
     setTheme({ auto: "dark", dark: "light", light: "auto" }[now]);
+  };
+
+  $("lang").textContent = lang === "de" ? "EN" : "DE";
+  $("lang").title = $("lang").ariaLabel = t("langSwitch");
+  $("lang").onclick = () => {
+    try { localStorage.setItem("lang", lang === "de" ? "en" : "de"); } catch {}
+    location.reload();
   };
 
   // ---------- signing in ----------
@@ -638,8 +753,8 @@
           el("li", {},
             el("button", { onclick: () => openRecipe(r.id) },
               el("span", { className: "title" },
-                r.favourite && el("span", { className: "heart", textContent: "♥", ariaLabel: "Favourite" }), r.title),
-              el("span", { className: "meta", textContent: [r.time, r.servings && `serves ${r.servings}`].filter(Boolean).join(" · ") })
+                r.favourite && el("span", { className: "heart", textContent: "♥", ariaLabel: t("favourite") }), r.title),
+              el("span", { className: "meta", textContent: [r.time, r.servings && t("servingShort", r.servings)].filter(Boolean).join(" · ") })
             )
           )
         ))
@@ -648,8 +763,8 @@
 
     $("empty").hidden = matches.length > 0;
     $("empty").textContent = recipes.length
-      ? `Nothing matches "${$("search").value.trim()}".`
-      : "No recipes yet. Add the first one!";
+      ? t("nothingMatches", $("search").value.trim())
+      : t("noRecipes");
 
     // Offer existing categories as suggestions in the form.
     const categories = [...new Set(recipes.map((r) => (r.category || "").trim()).filter(Boolean))].sort();
@@ -665,27 +780,27 @@
   function renderRecipe() {
     const r = recipes.find((x) => x.id === openId);
     if (!r) return;
-    const facts = [r.category, r.servings && `Serves ${r.servings}`, r.time].filter(Boolean);
+    const facts = [r.category, r.servings && t("serving", r.servings), r.time].filter(Boolean);
     const ingredients = lines(r.ingredients);
     const steps = lines(r.steps);
     const notes = (r.notes || "").trim();
     const by = r.updatedBy || r.createdBy;
     $("fav").ariaPressed = String(!!r.favourite);
-    $("fav").textContent = r.favourite ? "♥ Favourite" : "♡ Favourite";
+    $("fav").textContent = (r.favourite ? "♥ " : "♡ ") + t("favourite");
     const when = (r.updatedAt || r.createdAt)?.toDate?.();
 
     $("recipe-body").replaceChildren(...[
       el("h2", { textContent: r.title }),
       facts.length && el("div", { className: "facts" }, ...facts.map((f) => el("span", { textContent: f }))),
-      ingredients.length && el("h3", { textContent: "Ingredients" }),
+      ingredients.length && el("h3", { textContent: t("ingredients") }),
       ingredients.length && el("ul", {}, ...ingredients.map((t) => el("li", { textContent: t }))),
-      ingredients.length && el("button", { className: "primary shop", textContent: "🛒 Add to shopping list",
+      ingredients.length && el("button", { className: "primary shop", textContent: t("addToList"),
         onclick: () => go("#shop/" + r.id) }),
-      steps.length && el("h3", { textContent: "Steps" }),
+      steps.length && el("h3", { textContent: t("steps") }),
       steps.length && el("ol", {}, ...steps.map((t) => el("li", { textContent: t }))),
-      notes && el("h3", { textContent: "Notes" }),
+      notes && el("h3", { textContent: t("notes") }),
       notes && el("p", { className: "notes", textContent: notes }),
-      by && el("p", { className: "byline", textContent: `Last edited by ${by}` + (when ? ` on ${when.toLocaleDateString()}` : "") }),
+      by && el("p", { className: "byline", textContent: t("lastEdited", by, when && fmtDate(when)) }),
     ].filter(Boolean));
   }
 
@@ -704,7 +819,7 @@
 
   $("delete").onclick = async () => {
     const r = recipes.find((x) => x.id === openId);
-    if (!r || !confirm(`Delete "${r.title}"? This can't be undone.`)) return;
+    if (!r || !confirm(t("confirmDelete", r.title))) return;
     try {
       await deleteDoc(doc(db, "recipes", r.id));
       go("#book", true);
@@ -719,7 +834,7 @@
     editingId = id;
     const r = (id && recipes.find((x) => x.id === id)) || {};
     for (const f of FIELDS) form.elements[f].value = r[f] ?? "";
-    $("form-title").textContent = id ? "Edit recipe" : "New recipe";
+    $("form-title").textContent = id ? t("editRecipe") : t("newRecipe");
     show("form");
     $("f-title").focus();
   }
@@ -740,7 +855,7 @@
     data.updatedBy = user.displayName || user.email;
 
     $("save").disabled = true;
-    $("save").textContent = "Saving…";
+    $("save").textContent = t("saving");
     try {
       if (editingId) {
         await updateDoc(doc(db, "recipes", editingId), data);
@@ -753,7 +868,7 @@
       showError(err);
     } finally {
       $("save").disabled = false;
-      $("save").textContent = "Save recipe";
+      $("save").textContent = t("saveRecipe");
     }
   };
 
@@ -762,9 +877,7 @@
   // (done: true), which is what feeds "Recently bought" and the suggestions while typing.
 
   // Aisles in roughly the order you walk through a German supermarket.
-  const AISLES = ["Obst & Gemüse", "Brot & Gebäck", "Milch & Käse", "Fleisch & Fisch",
-    "Nudeln, Reis & Getreide", "Vorrat & Konserven", "Gewürze & Backen", "Tiefkühl",
-    "Süßes & Snacks", "Getränke", "Haushalt", "Pflege", "Sonstiges"];
+  const AISLES = t("aisles");   // the item stores the aisle number; the name is shown in the chosen language
   const OTHER_AISLE = AISLES.length - 1;
 
   // Hand-drawn style line icons, one colour (the tile's text colour), drawn on a 24×24 grid.
@@ -902,7 +1015,6 @@
 
   // What's in season in Germany each month (regional, outdoor or from storage), based on
   // common German seasonal calendars. November and December get a few festive extras.
-  const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
   const WINTER = "Äpfel Birnen Grünkohl Rosenkohl Rotkohl Weißkohl Wirsing Feldsalat Chicorée Lauch Pastinaken Rote_Bete Schwarzwurzeln Karotten Kartoffeln Zwiebeln Topinambur Sellerie";
   const SEASON = [
     WINTER,
@@ -1006,8 +1118,8 @@
       el("span", { className: "name", textContent: item.name }),
       item.spec && el("span", { className: "spec", textContent: item.spec }),
       badge && el("span", { className: "badge", textContent: badge }));
-    node.title = [item.name, item.spec, item.addedBy && `added by ${item.addedBy}`,
-      item.recipe && `for ${item.recipe}`].filter(Boolean).join(" · ");
+    node.title = [item.name, item.spec, item.addedBy && t("addedBy", item.addedBy),
+      item.recipe && t("forRecipe", item.recipe)].filter(Boolean).join(" · ");
     if (item.id) node.oncontextmenu = (e) => { e.preventDefault(); openItem(item.id); };
     return node;
   }
@@ -1031,7 +1143,7 @@
     $("shop-empty").hidden = shopOff || open.length > 0;
 
     const openTile = (item) => tile(item, { onclick: (e) => tickOff(item, e.currentTarget) });
-    $("group-toggle").textContent = grouped ? "☰ Sort by aisle: on" : "▦ Sort by aisle: off";
+    $("group-toggle").textContent = grouped ? t("sortOn") : t("sortOff");
     if (!grouped) {
       $("shop-groups").replaceChildren(el("div", { className: "tiles flat" }, ...open.sort(byName).map(openTile)));
     } else {
@@ -1073,7 +1185,7 @@
     const ideaTile = (name) => tile({ name, spec: "" }, { kind: "done", onclick: add(name) });
 
     const month = new Date().getMonth();
-    $("season-title").textContent = `Saisonal im ${MONTHS[month]}`;
+    $("season-title").textContent = t("seasonTitle", t("months")[month]);
     $("season").replaceChildren(...SEASON[month].filter((n) => !onList.has(idOf(n))).map(ideaTile));
 
     const groups = new Map();
@@ -1133,10 +1245,10 @@
     $("suggest-tiles").replaceChildren(
       tile({ ...typed, name: exact?.name || typed.name }, {
         kind: exact && !exact.done ? "open" : "new",
-        badge: exact && !exact.done ? "on list" : "",
+        badge: exact && !exact.done ? t("onList") : "",
         onclick: pick(typed) }),
       ...more.map((item) => tile(item, {
-        kind: !item.id ? "new" : item.done ? "done" : "open", badge: item.id && !item.done ? "on list" : "",
+        kind: !item.id ? "new" : item.done ? "done" : "open", badge: item.id && !item.done ? t("onList") : "",
         onclick: pick({ name: item.name, spec: typed.spec }) })));
   }
 
@@ -1154,7 +1266,7 @@
 
   // After adding something by hand, offer the details dialog, as Bring does.
   function offerDetails(name) {
-    toast(`${itemByKey(name)?.name || name} is on the list.`, "Add details", () => openItem(idOf(name), true));
+    toast(t("isOnList", itemByKey(name)?.name || name), t("addDetails"), () => openItem(idOf(name), true));
   }
 
   // ---------- adding a recipe's ingredients ----------
@@ -1178,18 +1290,18 @@
       const item = parseItem(line);
       const there = itemByKey(item.name);
       const same = [item.spec, item.name].filter(Boolean).join(" ") === line;
-      const note = [!same && `adds ${item.name}` + (item.spec ? ` (${item.spec})` : ""),
-        there && !there.done && "already on the list"].filter(Boolean).join(" · ");
+      const note = [!same && t("adds", item.name, item.spec),
+        there && !there.done && t("alreadyOnList")].filter(Boolean).join(" · ");
       return el("li", {}, el("button", {
         type: "button", className: "pick", ariaPressed: String(picked.has(i)),
         onclick: () => { picked.has(i) ? picked.delete(i) : picked.add(i); renderPicker(); },
       }, el("span", { className: "check", textContent: picked.has(i) ? "✓" : "" }),
         el("span", { className: "what" }, el("span", { textContent: line }), note && el("small", { textContent: note }))));
     }));
-    $("pick-all").textContent = picked.size === ingredients.length ? "Select none" : "Select all";
+    $("pick-all").textContent = picked.size === ingredients.length ? t("selectNone") : t("selectAll");
     $("pick-add").disabled = picked.size === 0;
     $("pick-add").textContent = picked.size
-      ? `Add ${picked.size} ${picked.size === 1 ? "item" : "items"} to shopping list` : "Add to shopping list";
+      ? t("addN", picked.size) : t("addToListPlain");
   }
 
   $("pick-back").onclick = () => go("#recipe/" + pickId, true);
@@ -1208,7 +1320,7 @@
       await addItems(chosen, r.title);
       picked = new Set();
       go("#recipe/" + r.id, true);
-      toast(`Added ${chosen.length} ${chosen.length === 1 ? "item" : "items"} to the shopping list.`, "Open list", () => go("#list"));
+      toast(t("addedN", chosen.length), t("openList"), () => go("#list"));
     } catch (err) {
       showError(err);
       $("pick-add").disabled = false;
@@ -1245,9 +1357,9 @@
     $("i-spec").value = item.spec || "";
     $("i-aisle").value = AISLES[item.aisle] ? item.aisle : OTHER_AISLE;
     const when = item.addedAt?.toDate?.();
-    $("i-who").textContent = [item.addedBy && `Added by ${item.addedBy}` + (when ? ` on ${when.toLocaleDateString()}` : ""),
-      item.recipe && `for ${item.recipe}`].filter(Boolean).join(", ");
-    $("i-delete").textContent = item.done ? "Forget item" : "Remove";
+    $("i-who").textContent = [item.addedBy && t("addedByOn", item.addedBy, when && fmtDate(when)),
+      item.recipe && t("forRecipe", item.recipe)].filter(Boolean).join(", ");
+    $("i-delete").textContent = item.done ? t("forget") : t("remove");
     // An extra history entry, so the phone's back button closes the dialog instead of leaving the list.
     history.pushState({ dialog: true }, "", location.hash);
     dialog.showModal();
