@@ -44,6 +44,39 @@ Then paste the file into **Firestore Database → Rules** and click **Publish**.
 
 Favourites are stored on the recipe itself (`favourite: true`), so they need no rule change, unless your recipes block limits which fields a recipe may have.
 
+## Switching on the to-do list
+
+The shared to-do list (appointments, repairs, paperwork) uses a third collection, `todos`. Add a block for it next to the others in `firestore.rules`, again with the **same condition** as your recipes block. The whole file then looks like this (keep your own emails, or your own condition if it differs):
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isFamily() {
+      return request.auth != null
+        && request.auth.token.email in ["diego@example.com", "anna@example.com"];
+    }
+    match /recipes/{recipe} {
+      allow read, write: if isFamily();
+    }
+    match /shoppingItems/{item} {
+      allow read, write: if isFamily();
+    }
+    match /todos/{task} {
+      allow read, write: if isFamily();
+    }
+  }
+}
+```
+
+Paste it into **Firestore Database → Rules** and click **Publish**. Until then the rest of the app works as before and the to-do tab says it isn't switched on yet.
+
+Who a task can be for (Diego, Anna or both) is set in `PEOPLE` near the top of the to-do section in `index.html`.
+
+### Reminders
+
+Tasks due today or overdue show a number on the to-do tab (red when something is overdue), a banner at the top of the list, and a reminder message once each time you open the app. Real push notifications on the phone while the app is closed would need more: Firebase Cloud Messaging with a service worker in the page, each phone's notification token saved in Firestore, and a scheduled Cloud Function (Blaze plan) that checks due tasks every morning and sends the message. On iPhone it also only works once the page is added to the home screen.
+
 ## Adding or removing someone
 
 Edit the email list in `firestore.rules`, paste the file into **Firestore Database → Rules** again, and click **Publish**. The change takes effect within a few minutes. The person should then reload the page.
@@ -85,3 +118,18 @@ Collection `shoppingItems`, one document per item name. Ticking an item off keep
 | `doneAt` | when it was ticked off |
 | `recipe` | Linsensuppe, when it came from a recipe |
 | `count` | how often it has been put on the list (feeds "Most selected") |
+
+## What a task looks like in the database
+
+Collection `todos`, one document per task:
+
+| Field | Example |
+|---|---|
+| `title` | Zahnarzttermin ausmachen |
+| `kind` | `appointment`, `repair`, `paperwork` or `other` (guessed from the title, can be changed) |
+| `due` | `2026-12-22`, or `null` for no date |
+| `time` | `15:30`, or `null` |
+| `who` | `diego`, `anna` or `both` |
+| `note` | free text |
+| `done`, `doneAt` | ticked off, and when |
+| `createdBy`, `createdAt`, `updatedBy`, `updatedAt` | who added or changed it, and when |
