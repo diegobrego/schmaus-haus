@@ -256,6 +256,39 @@
     showError.timer = setTimeout(() => (box.hidden = true), 7000);
   }
 
+  // ---------- navigation ----------
+  // Every screen has its own web address (#book, #recipe/<id>, #new, #edit/<id>),
+  // so the phone's back button works and other screens can link straight to it.
+
+  function go(hash, replace = false) {
+    if (location.hash === hash) return route();
+    if (replace) location.replace(hash);
+    else location.hash = hash;
+  }
+
+  function route() {
+    if (!loaded) return;
+    const [page, id] = location.hash.slice(1).split("/").map(decodeURIComponent);
+    const exists = id && recipes.some((r) => r.id === id);
+    if (page === "recipe" && exists) {
+      openId = id;
+      renderRecipe();
+      show("recipe");
+    } else if (page === "new") {
+      openForm();
+    } else if (page === "edit" && exists) {
+      openForm(id);
+    } else {
+      show("book");
+    }
+  }
+
+  window.addEventListener("hashchange", route);
+  $("home").onclick = (e) => {
+    e.preventDefault();
+    if (loaded) go("#book");
+  };
+
   // ---------- signing in ----------
 
   $("signin").onclick = async () => {
@@ -287,11 +320,11 @@
       renderList();
       if (!loaded) {
         loaded = true;
-        show("book");
+        route();
       } else if (current === "recipe") {
         // Someone else may have edited or deleted the recipe you're looking at.
         if (recipes.some((r) => r.id === openId)) renderRecipe();
-        else show("book");
+        else go("#book", true);
       }
     }, (err) => {
       if (err.code === "permission-denied") {
@@ -347,11 +380,7 @@
 
   // ---------- one recipe ----------
 
-  function openRecipe(id) {
-    openId = id;
-    renderRecipe();
-    show("recipe");
-  }
+  const openRecipe = (id) => go("#recipe/" + id);
 
   function renderRecipe() {
     const r = recipes.find((x) => x.id === openId);
@@ -376,18 +405,14 @@
     ].filter(Boolean));
   }
 
-  $("back").onclick = () => show("book");
-  $("home").onclick = (e) => {
-    e.preventDefault();
-    if (loaded) show("book");
-  };
+  $("back").onclick = () => go("#book");
 
   $("delete").onclick = async () => {
     const r = recipes.find((x) => x.id === openId);
     if (!r || !confirm(`Delete "${r.title}"? This can't be undone.`)) return;
     try {
       await deleteDoc(doc(db, "recipes", r.id));
-      show("book");
+      go("#book", true);
     } catch (err) {
       showError(err);
     }
@@ -404,11 +429,11 @@
     $("f-title").focus();
   }
 
-  $("new").onclick = () => openForm();
-  $("edit").onclick = () => openForm(openId);
+  $("new").onclick = () => go("#new");
+  $("edit").onclick = () => go("#edit/" + openId);
   $("cancel").onclick = () => {
-    if (editingId && recipes.some((r) => r.id === editingId)) openRecipe(editingId);
-    else show("book");
+    if (editingId && recipes.some((r) => r.id === editingId)) go("#recipe/" + editingId, true);
+    else go("#book", true);
   };
 
   form.onsubmit = async (e) => {
@@ -424,10 +449,10 @@
     try {
       if (editingId) {
         await updateDoc(doc(db, "recipes", editingId), data);
-        openRecipe(editingId);
+        go("#recipe/" + editingId, true);
       } else {
         const ref = await addDoc(recipesRef, { ...data, createdAt: serverTimestamp(), createdBy: data.updatedBy });
-        openRecipe(ref.id);
+        go("#recipe/" + ref.id, true);
       }
     } catch (err) {
       showError(err);
