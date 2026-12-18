@@ -30,6 +30,20 @@ python -m http.server 8000
 
 Then open http://localhost:8000. Double-clicking `index.html` doesn't work, because Google sign-in needs a real web address.
 
+## Switching on the shopping list
+
+The shopping list uses a second collection, `shoppingItems`. Your rules only allow `recipes` so far, so add a block for it next to the recipes one in `firestore.rules`, using the **same condition** as your recipes block:
+
+```
+match /shoppingItems/{item} {
+  allow read, write: if <the same condition as in your recipes block>;
+}
+```
+
+Then paste the file into **Firestore Database → Rules** and click **Publish**. Until then the cookbook works as before and the shopping list says it isn't switched on yet.
+
+Favourites are stored on the recipe itself (`favourite: true`), so they need no rule change, unless your recipes block limits which fields a recipe may have.
+
 ## Adding or removing someone
 
 Edit the email list in `firestore.rules`, paste the file into **Firestore Database → Rules** again, and click **Publish**. The change takes effect within a few minutes. The person should then reload the page.
@@ -55,3 +69,18 @@ Collection `recipes`, one document per recipe:
 | `notes` | free text |
 | `createdBy`, `updatedBy` | name of whoever saved it |
 | `createdAt`, `updatedAt` | set by the server |
+| `favourite` | `true` when someone hearted it (shared by everyone) |
+
+## What a shopping item looks like in the database
+
+Collection `shoppingItems`, one document per item name. Ticking an item off keeps the document with `done: true`, which is what fills "Recently bought" and the suggestions while typing.
+
+| Field | Example |
+|---|---|
+| `name` | Linsen |
+| `spec` | 250 g |
+| `aisle` | 5 (position in the aisle list in index.html, 5 = Vorrat & Konserven) |
+| `done` | `false` while it's on the list |
+| `addedBy`, `addedAt` | who put it on the list, and when |
+| `doneAt` | when it was ticked off |
+| `recipe` | Linsensuppe, when it came from a recipe |
