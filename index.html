@@ -71,6 +71,8 @@
     display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
   }
   .list .title { font: 600 1.1rem/1.3 var(--serif); }
+  .list .heart { color: var(--accent); margin-right: .35rem; }
+  #fav[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
   .list .meta { color: var(--muted); font-size: .85rem; white-space: nowrap; }
 
   .actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
@@ -245,6 +247,7 @@
     <div class="actions">
       <button class="link" id="back">← All recipes</button>
       <span>
+        <button id="fav" aria-pressed="false">♡ Favourite</button>
         <button id="edit">Edit</button>
         <button id="delete" class="danger">Delete</button>
       </span>
@@ -363,6 +366,7 @@
   const FIELDS = ["title", "category", "servings", "time", "ingredients", "steps", "notes"];
   const VIEWS = ["loading", "signedout", "denied", "book", "recipe", "form", "list", "pick"];
   const OTHER = "Other";
+  const FAVS = "♥ Favourites";
 
   let recipes = [];
   let items = [];         // every shopping item ever used; done = already bought
@@ -530,6 +534,12 @@
     }
     const names = [...groups.keys()].sort((a, b) =>
       a === OTHER ? 1 : b === OTHER ? -1 : a.localeCompare(b, undefined, { sensitivity: "base" }));
+    // Favourites get their own group on top; they also stay in their own category.
+    const favs = matches.filter((r) => r.favourite);
+    if (favs.length) {
+      groups.set(FAVS, favs);
+      names.unshift(FAVS);
+    }
 
     $("groups").replaceChildren(...names.map((name) =>
       el("div", { className: "group" },
@@ -537,7 +547,8 @@
         el("ul", { className: "list" }, ...groups.get(name).map((r) =>
           el("li", {},
             el("button", { onclick: () => openRecipe(r.id) },
-              el("span", { className: "title", textContent: r.title }),
+              el("span", { className: "title" },
+                r.favourite && el("span", { className: "heart", textContent: "♥", ariaLabel: "Favourite" }), r.title),
               el("span", { className: "meta", textContent: [r.time, r.servings && `serves ${r.servings}`].filter(Boolean).join(" · ") })
             )
           )
@@ -569,6 +580,8 @@
     const steps = lines(r.steps);
     const notes = (r.notes || "").trim();
     const by = r.updatedBy || r.createdBy;
+    $("fav").ariaPressed = String(!!r.favourite);
+    $("fav").textContent = r.favourite ? "♥ Favourite" : "♡ Favourite";
     const when = (r.updatedAt || r.createdAt)?.toDate?.();
 
     $("recipe-body").replaceChildren(...[
@@ -587,6 +600,17 @@
   }
 
   $("back").onclick = () => go("#book");
+
+  // Favourites are shared: a heart set by one of you shows for everyone.
+  $("fav").onclick = async () => {
+    const r = recipes.find((x) => x.id === openId);
+    if (!r) return;
+    try {
+      await updateDoc(doc(db, "recipes", r.id), { favourite: !r.favourite });
+    } catch (err) {
+      showError(err);
+    }
+  };
 
   $("delete").onclick = async () => {
     const r = recipes.find((x) => x.id === openId);
