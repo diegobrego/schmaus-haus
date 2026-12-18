@@ -2,7 +2,8 @@
 
 A small recipe book. Only people on your list can see or edit the recipes.
 
-- **index.html**: the whole cookbook. This is the only file that goes on GitHub Pages or your website.
+- **index.html**: the whole cookbook.
+- **manifest.webmanifest**, **sw.js** and **icons/**: make it installable as an app on your phone (see below). Upload them next to `index.html`.
 - **firestore.rules**: the guest list. It goes into the Firebase console, not onto your website. Once it has real emails in it, don't upload it to a public GitHub repository.
 
 ## One-time Firebase setup
@@ -19,6 +20,17 @@ A small recipe book. Only people on your list can see or edit the recipes.
 3. After a minute or so the cookbook is at `https://yourname.github.io/<repository-name>/`.
 
 To use your own website instead, upload `index.html` anywhere on it and add the domain to Authorized domains (step 4 above).
+
+## Install it as an app on your phone
+
+Schmaus Haus is a web app (PWA): you can put it on your home screen and it opens full screen like a normal app, starts fast and still opens without a connection (changes sync once you're back online).
+
+- **Android (Chrome):** open the site, then tap the menu (⋮) → **App installieren** / **Zum Startbildschirm hinzufügen**. The app also offers this itself: "App installieren" in its Menü, and a hint on the Start page.
+- **iPhone / iPad (Safari):** open the site in Safari, tap **Teilen** (the square with the arrow) → **Zum Home-Bildschirm** → **Hinzufügen**.
+
+The installed app keeps its own sign-in, so sign in with Google once more inside it.
+
+When you change the icons or the list of files in `sw.js`, bump the `CACHE` name in `sw.js` (e.g. `schmaus-haus-v2`) so phones pick up the new files. Changes to `index.html` show up on their own.
 
 ## Try it on your computer
 

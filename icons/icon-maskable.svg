@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Schmaus Haus maskable app icon (pot kept inside the safe zone): our smiling pot on cream paper. Colours from STYLE.md. -->
+  <rect width="64" height="64" fill="#fbf5e9"/>
+  <g transform="translate(14.5 15) scale(.55)" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#231d3a" d="M23 11c-2.5-2.5 2.5-4.5 0-8M32 11c-2.5-2.5 2.5-4.5 0-8M41 11c-2.5-2.5 2.5-4.5 0-8"/>
+    <path stroke="#231d3a" d="M10 31H5M54 31h5"/>
+    <path fill="#ff6b45" stroke="#231d3a" d="M10 24h44v17c0 9-7 16-16 16H26c-9 0-16-7-16-16z"/>
+    <path fill="#7d86ff" stroke="#231d3a" d="M13 23c0-5 8.5-8.5 19-8.5S51 18 51 23z"/>
+    <circle fill="#ffd23f" cx="19.5" cy="42" r="3"/><circle fill="#ffd23f" cx="44.5" cy="42" r="3"/>
+    <circle fill="#231d3a" cx="25" cy="35.5" r="2.6"/><circle fill="#231d3a" cx="39" cy="35.5" r="2.6"/>
+    <path stroke="#231d3a" d="M27.5 43c2.8 2.8 6.2 2.8 9 0"/>
+  </g>
+</svg>
