@@ -188,6 +188,8 @@
     font: inherit; width: 100%; padding: .55rem .7rem; color: inherit;
     background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
   }
+  .chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+  .chips button { padding: .2rem .65rem; border-radius: 1em; font-size: .85rem; }
   dialog .who { color: var(--muted); font-size: .85rem; margin: .9rem 0 0; }
   dialog .actions { margin-top: 1.25rem; }
 
@@ -306,12 +308,16 @@
       </p>
       <p id="shop-empty" class="center" hidden>Nothing to buy right now. 🎉</p>
       <div id="shop-groups"></div>
+      <div id="most-box" hidden>
+        <h2 class="section">Most selected</h2>
+        <div id="most" class="tiles"></div>
+      </div>
       <div id="recent-box" hidden>
         <h2 class="section">Recently bought</h2>
         <div id="recent" class="tiles"></div>
       </div>
       <button type="button" id="to-cookbook" class="wide">📖 What could we cook? Open the cookbook</button>
-      <p class="hint-line">Tap an item when it's in the basket. Long-press it to change the amount or aisle.</p>
+      <p class="hint-line">Tap an item when it's in the basket. Long-press it to add details like "2 Stück" or "vegan".</p>
     </div>
   </section>
 </main>
@@ -321,8 +327,9 @@
     <h2>Item details</h2>
     <label for="i-name">Name</label>
     <input id="i-name" required maxlength="100" autocomplete="off">
-    <label for="i-spec">Amount or note <span class="hint">optional</span></label>
-    <input id="i-spec" maxlength="100" placeholder="2 kg, the organic one…" autocomplete="off">
+    <label for="i-spec">Details <span class="hint">shown under the name</span></label>
+    <input id="i-spec" maxlength="100" placeholder="2 Stück, vegan, bio…" autocomplete="off">
+    <div id="i-chips" class="chips"></div>
     <label for="i-aisle">Aisle</label>
     <select id="i-aisle"></select>
     <p class="who" id="i-who"></p>
@@ -343,7 +350,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-  import { getFirestore, collection, doc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp }
+  import { getFirestore, collection, doc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, increment }
     from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
   // This config is not a secret: it only says which Firebase project to talk to.
@@ -717,10 +724,29 @@
     ["🧃", 9, "saft|juice|limo|=cola|sprudel"], ["💧", 9, "wasser|water"], ["🍺", 9, "=bier|=beer"],
     ["🍷", 9, "=wein|weißwein|rotwein|=wine|sekt"], ["☕", 9, "kaffee|coffee|=tee|=tea|espresso"],
     ["🧻", 10, "klopapier|toilettenpapier|küchenrolle|küchenpapier|taschentücher|toilet paper|paper towel"],
-    ["🧽", 10, "spülmittel|schwamm|putzmittel|reiniger|müllbeutel|müllsack|alufolie|frischhaltefolie|backpapier|waschmittel|spülmaschinentabs|detergent|sponge|batterie"],
-    ["🧴", 11, "shampoo|duschgel|seife|=soap|zahnpasta|toothpaste|=deo|handcreme|sonnencreme|rasier"],
+    ["🧽", 10, "spülmittel|schwamm|putzmittel|reiniger|müllbeutel|müllsack|alufolie|frischhaltefolie|backpapier|waschmittel|spülmaschinentabs|weichspüler|detergent|sponge|batterie"],
+    ["🧴", 11, "shampoo|duschgel|seife|=soap|zahnpasta|toothpaste|=deo|handcreme|sonnencreme|rasier|wattepads"],
     ["🪥", 11, "zahnbürste|zahnseide|toothbrush"], ["👶", 11, "windeln|diaper"],
   ].map(([icon, aisle, words]) => ({ icon, aisle, words: words.split("|") }));
+
+  // Everyday items offered while typing, before you've ever bought them (like Bring's catalog).
+  const SUGGESTIONS = `Äpfel Bananen Birnen Orangen Mandarinen Zitronen Limetten Trauben Erdbeeren Himbeeren Heidelbeeren Kiwis
+    Ananas Mango Wassermelone Avocado Tomaten Cherrytomaten Gurke Zucchini Karotten Zwiebeln Rote_Zwiebeln Frühlingszwiebeln
+    Knoblauch Ingwer Kartoffeln Süßkartoffeln Paprika Chili Brokkoli Blumenkohl Weißkohl Rotkohl Rosenkohl Spinat Salat
+    Eisbergsalat Feldsalat Rucola Champignons Mais Aubergine Kürbis Lauch Sellerie Fenchel Spargel Erbsen Petersilie
+    Basilikum Koriander Schnittlauch Dill Minze Toast Brot Vollkornbrot Brötchen Baguette Croissants Wraps Tortillas
+    Milch Hafermilch Sahne Saure_Sahne Schmand Crème_fraîche Butter Margarine Eier Joghurt Naturjoghurt Quark Skyr
+    Frischkäse Käse Gouda Emmentaler Parmesan Mozzarella Feta Halloumi Ricotta Mascarpone Hackfleisch Hähnchenbrust
+    Putenbrust Rindersteak Schnitzel Speck Schinken Salami Würstchen Lachs Thunfisch Garnelen Fischstäbchen Tofu
+    Spaghetti Penne Fusilli Lasagneplatten Gnocchi Reis Basmatireis Risottoreis Couscous Bulgur Quinoa Haferflocken
+    Müsli Cornflakes Linsen Kichererbsen Kidneybohnen Passierte_Tomaten Dosentomaten Tomatenmark Kokosmilch Gemüsebrühe
+    Hühnerbrühe Olivenöl Rapsöl Sonnenblumenöl Essig Balsamico Senf Ketchup Mayonnaise Sojasauce Pesto Honig Marmelade
+    Nutella Erdnussbutter Mandeln Walnüsse Cashews Salz Pfeffer Paprikapulver Zimt Curry Oregano Kreuzkümmel Muskat
+    Mehl Zucker Puderzucker Backpulver Hefe Vanillezucker Speisestärke Kakao Schokolade Kekse Chips Gummibärchen
+    Tiefkühlpizza Tiefkühlgemüse Eis Kaffee Tee Wasser Sprudel Orangensaft Apfelsaft Bier Weißwein Rotwein Sekt
+    Klopapier Küchenrolle Taschentücher Spülmittel Spülmaschinentabs Waschmittel Weichspüler Müllbeutel Alufolie
+    Frischhaltefolie Backpapier Schwämme Allzweckreiniger Batterien Shampoo Duschgel Seife Zahnpasta Zahnbürste Deo
+    Rasierer Wattepads Sonnencreme Windeln`.split(/\s+/).map((w) => w.replace(/_/g, " "));
 
   const keyOf = (name) => name.trim().toLowerCase().replace(/\s+/g, " ");
   // Firestore ids can't contain "/", so the id is the name, percent-encoded.
@@ -748,8 +774,14 @@
   const LEADING = new RegExp(String.raw`^(?:ca\.?|etwa|about|approx\.?)?\s*(${NUM}(?:\s*[-–]\s*${NUM})?)\s*(?:(${UNITS})\.?(?=\s|$))?\s*(?:of\s+|von\s+)?(.*)$`, "iu");
   const TRAILING = new RegExp(String.raw`^(.+?)\s+(${NUM}\s*(?:(?:${UNITS})\.?)?)$`, "iu");
 
-  function parseItem(line) {
+  // typed = true for what you type into the list: there "Milch, laktosefrei" keeps "laktosefrei" as details.
+  function parseItem(line, typed = false) {
     let text = line.trim(), spec = "";
+    if (typed && text.includes(",")) {
+      const [first, ...rest] = text.split(",");
+      const inner = parseItem(first);
+      return { name: inner.name, spec: [inner.spec, rest.join(",").trim()].filter(Boolean).join(", ") };
+    }
     let m = text.match(LEADING);
     if (m && m[3]) {
       spec = [m[1].trim(), m[2]].filter(Boolean).join(" ");
@@ -787,8 +819,9 @@
         addedBy: who,
         addedAt: serverTimestamp(),
         recipe: recipeTitle || (stillOpen && old.recipe) || null,
+        count: increment(1),   // how often it was put on the list, for "Most selected"
       };
-      seen.set(id, data);
+      seen.set(id, { ...data, done: false });
       batch.set(doc(db, "shoppingItems", id), data, { merge: true });
     }
     await batch.commit();
@@ -829,10 +862,20 @@
         el("div", { className: "tiles" }, ...groups.get(a).sort(byName).map((item) =>
           tile(item, { onclick: (e) => tickOff(item, e.currentTarget) }))))));
 
-    const recent = items.filter((i) => i.done).sort((a, b) => millis(b.doneAt) - millis(a.doneAt)).slice(0, 24);
+    // Like Bring: what you buy most often sits right under the list, one tap puts it back.
+    const putBack = (item) => () => addItems([{ name: item.name, spec: "" }]).catch(showError);
+    const most = items.filter((i) => i.done && (i.count || 0) >= 2)
+      .sort((a, b) => (b.count || 0) - (a.count || 0) || byName(a, b)).slice(0, 12);
+    $("most-box").hidden = most.length === 0;
+    $("most").replaceChildren(...most.map((item) =>
+      tile(item, { kind: "done", badge: `${item.count}×`, onclick: putBack(item) })));
+
+    const shown = new Set(most.map((i) => i.id));
+    const recent = items.filter((i) => i.done && !shown.has(i.id))
+      .sort((a, b) => millis(b.doneAt) - millis(a.doneAt)).slice(0, 12);
     $("recent-box").hidden = recent.length === 0;
     $("recent").replaceChildren(...recent.map((item) =>
-      tile(item, { kind: "done", onclick: () => addItems([{ name: item.name, spec: "" }]).catch(showError) })));
+      tile(item, { kind: "done", onclick: putBack(item) })));
 
     renderSuggestions();
   }
@@ -853,24 +896,32 @@
     $("suggest").hidden = !text;
     $("shop-body").hidden = !!text;
     if (!text) return;
-    const typed = parseItem(text);
+    const typed = parseItem(text, true);
     const q = keyOf(typed.name);
-    const known = items.filter((i) => keyOf(i.name).includes(q) && i.id !== idOf(typed.name))
-      .sort((a, b) => (a.done - b.done) || byName(a, b)).slice(0, 23);
+    // Names starting with what you typed come first, then names containing it.
+    const rank = (name) => (keyOf(name).startsWith(q) ? 0 : keyOf(name).split(/[\s-]/).some((w) => w.startsWith(q)) ? 1 : 2);
+    const matches = (name) => keyOf(name).includes(q) && idOf(name) !== idOf(typed.name);
+    const known = items.filter((i) => matches(i.name))
+      .sort((a, b) => rank(a.name) - rank(b.name) || (a.done - b.done) || (b.count || 0) - (a.count || 0) || byName(a, b));
+    const ownIds = new Set(items.map((i) => i.id));
+    const fromCatalog = SUGGESTIONS.filter((name) => matches(name) && !ownIds.has(idOf(name)))
+      .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "de"))
+      .map((name) => ({ name, spec: "" }));
+    const more = [...known, ...fromCatalog].slice(0, 23);
     const exact = itemByKey(typed.name);
     const pick = (entry) => () => {
       $("add-input").value = "";
       renderSuggestions();
       $("add-input").focus();
-      addItems([entry]).catch(showError);
+      addItems([entry]).then(() => offerDetails(entry.name)).catch(showError);
     };
     $("suggest-tiles").replaceChildren(
       tile({ ...typed, name: exact?.name || typed.name }, {
         kind: exact && !exact.done ? "open" : "new",
         badge: exact && !exact.done ? "on list" : "",
         onclick: pick(typed) }),
-      ...known.map((item) => tile(item, {
-        kind: item.done ? "done" : "open", badge: item.done ? "" : "on list",
+      ...more.map((item) => tile(item, {
+        kind: !item.id ? "new" : item.done ? "done" : "open", badge: item.id && !item.done ? "on list" : "",
         onclick: pick({ name: item.name, spec: typed.spec }) })));
   }
 
@@ -882,8 +933,14 @@
     if (!text) return;
     $("add-input").value = "";
     renderSuggestions();
-    addItems([parseItem(text)]).catch(showError);
+    const entry = parseItem(text, true);
+    addItems([entry]).then(() => offerDetails(entry.name)).catch(showError);
   };
+
+  // After adding something by hand, offer the details dialog, as Bring does.
+  function offerDetails(name) {
+    toast(`${itemByKey(name)?.name || name} is on the list.`, "Add details", () => openItem(idOf(name), true));
+  }
 
   // ---------- adding a recipe's ingredients ----------
 
@@ -959,7 +1016,13 @@
   let dialogId = null;
   $("i-aisle").replaceChildren(...AISLES.map((a, i) => el("option", { value: i, textContent: a })));
 
-  function openItem(id) {
+  const CHIPS = ["1 Stück", "2 Stück", "500 g", "1 kg", "1 l", "Bio", "Vegan", "Laktosefrei", "Groß", "Klein", "Im Angebot"];
+  $("i-chips").replaceChildren(...CHIPS.map((c) => el("button", { type: "button", textContent: c, onclick: () => {
+    const now = $("i-spec").value.trim();
+    $("i-spec").value = now ? `${now}, ${c}` : c;
+  } })));
+
+  function openItem(id, focusDetails = false) {
     const item = items.find((i) => i.id === id);
     if (!item) return;
     dialogId = id;
@@ -973,6 +1036,7 @@
     // An extra history entry, so the phone's back button closes the dialog instead of leaving the list.
     history.pushState({ dialog: true }, "", location.hash);
     dialog.showModal();
+    if (focusDetails) $("i-spec").focus();
   }
 
   function closeItem() {
