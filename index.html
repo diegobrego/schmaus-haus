@@ -179,6 +179,11 @@
   }
   .tile.ticked { animation: tick .35s ease-out forwards; }
   @keyframes tick { to { transform: scale(.8); opacity: 0; } }
+  .sub { color: var(--muted); font-size: .85rem; margin: -.3rem 0 .6rem; }
+  #browse details { border-bottom: 1px solid var(--line); }
+  #browse summary { cursor: pointer; padding: .7rem .2rem; font-weight: 600; }
+  #browse summary .n { color: var(--muted); font-weight: 400; font-size: .85rem; }
+  #browse .tiles { padding-bottom: .9rem; }
   button.wide { display: block; width: 100%; margin-top: 2rem; padding: .8rem 1rem; font-weight: 600; }
   /* Picking ingredients from a recipe */
   #view-pick h2 { margin: .75rem 0 .1rem; font: 600 1.6rem/1.2 var(--serif); }
@@ -345,6 +350,15 @@
       <div id="recent-box" hidden>
         <h2 class="section">Recently bought</h2>
         <div id="recent" class="tiles"></div>
+      </div>
+      <div id="season-box">
+        <h2 class="section" id="season-title"></h2>
+        <p class="sub">Regional aus Deutschland, gerade frisch. Tippen zum Hinzufügen.</p>
+        <div id="season" class="tiles"></div>
+      </div>
+      <div id="browse-box">
+        <h2 class="section">Alles für den Haushalt</h2>
+        <div id="browse"></div>
       </div>
       <button type="button" id="to-cookbook" class="wide">📖 What could we cook? Open the cookbook</button>
       <p class="hint-line">Tap an item when it's in the basket. Long-press it to add details like "2 Stück" or "vegan".</p>
@@ -803,42 +817,42 @@
   // words starting with "-" must end a word ("Rapsöl"). The longest matching word wins.
   const CATALOG = [
     ["🍎", 0, "apfel|äpfel|apple|=obst|obstsalat|=früchte|=fruit|=fruits"], ["🍌", 0, "banane|banana"], ["🍋", 0, "zitrone|limette|lemon|=lime"],
-    ["🍊", 0, "orange|mandarine|clementine"], ["🍓", 0, "erdbeer|beere|=beeren|berry|berries"],
-    ["🍇", 0, "traube|grape"], ["🍐", 0, "birne|=pear|pears"], ["🍑", 0, "pfirsich|nektarine|aprikose|peach|apricot"],
+    ["🍊", 0, "orange|mandarine|clementine"], ["🍓", 0, "erdbeer|beere|=beeren|kirsche|holunder|berry|berries"],
+    ["🍇", 0, "traube|grape"], ["🍐", 0, "birne|=pear|pears|quitte"], ["🍑", 0, "mango|pfirsich|nektarine|pflaume|zwetschge|mirabelle|aprikose|peach|apricot"],
     ["🍍", 0, "ananas|pineapple"], ["🥝", 0, "kiwi"], ["🍉", 0, "melone|melon"], ["🥑", 0, "avocado"],
     ["🍅", 0, "tomate|tomato"], ["🥒", 0, "gurke|zucchini|cucumber|courgette"],
-    ["🥕", 0, "karotte|möhre|carrot"], ["🧅", 0, "zwiebel|schalotte|lauch|porree|onion|shallot|=leek"],
+    ["🥕", 0, "karotte|möhre|carrot|pastinake|schwarzwurzel|rote bete|topinambur|radieschen|rettich|steckrübe"], ["🧅", 0, "zwiebel|schalotte|lauch|porree|onion|shallot|=leek"],
     ["🧄", 0, "knoblauch|garlic"], ["🥔", 0, "kartoffel|potato"],
     ["🫑", 0, "paprika|=pepper|peppers|=chili|chilis|peperoni"],
-    ["🥦", 0, "=gemüse|=gemuese|=veggies|=vegetables|brokkoli|broccoli|blumenkohl|cauliflower|=kohl|rotkohl|weißkohl|rosenkohl|cabbage"],
-    ["🥬", 0, "salat|spinat|lettuce|spinach|rucola|mangold|=kale|sellerie|celery|fenchel|spargel|asparagus"],
-    ["🍄", 0, "pilz|champignon|mushroom"], ["🌽", 0, "=mais|=corn"], ["🍆", 0, "aubergine|eggplant"],
+    ["🥦", 0, "=gemüse|=gemuese|=veggies|=vegetables|grünkohl|wirsing|kohlrabi|brokkoli|broccoli|blumenkohl|cauliflower|=kohl|rotkohl|weißkohl|rosenkohl|cabbage"],
+    ["🥬", 0, "salat|spinat|chicorée|rhabarber|lettuce|spinach|rucola|mangold|=kale|sellerie|celery|fenchel|spargel|asparagus"],
+    ["🍄", 0, "pilz|champignon|pfifferling|steinpilz|mushroom"], ["🌽", 0, "=mais|=corn"], ["🍆", 0, "aubergine|eggplant"],
     ["🎃", 0, "kürbis|pumpkin|squash"], ["🫚", 0, "ingwer|ginger"],
-    ["🌿", 0, "=kräuter|frische kräuter|petersilie|basilikum|koriander|schnittlauch|=dill|minze|rosmarin|thymian|kräuter|herbs|parsley|basil|cilantro|=mint"],
-    ["🫛", 0, "erbse|=peas|grüne bohnen"],
-    ["🍞", 1, "backwaren|gebäck|toast|bread|brötchen|semmel|baguette|croissant|=wrap|wraps|tortilla|brezel"],
+    ["🌿", 0, "=kräuter|frische kräuter|bärlauch|petersilie|basilikum|koriander|schnittlauch|=dill|minze|rosmarin|thymian|kräuter|herbs|parsley|basil|cilantro|=mint"],
+    ["🫛", 0, "erbse|=peas|grüne bohnen|dicke bohnen|stangenbohnen"],
+    ["🍞", 1, "brot|backwaren|gebäck|toast|bread|brötchen|semmel|baguette|croissant|=wrap|wraps|tortilla|brezel"],
     ["🥛", 2, "milch|=milk|sahne|=cream|schmand|crème fraîche|creme fraiche|saure sahne"],
-    ["🧀", 2, "milchprodukte|cheese|parmesan|mozzarella|feta|gouda|ricotta|mascarpone|halloumi"],
-    ["🧈", 2, "butter"], ["🥚", 2, "=ei|=eier|=egg|=eggs"], ["🥣", 2, "joghurt|jogurt|yoghurt|yogurt|quark|skyr"],
+    ["🧀", 2, "käse|emmentaler|milchprodukte|cheese|parmesan|mozzarella|feta|gouda|ricotta|mascarpone|halloumi"],
+    ["🧈", 2, "butter|margarine"], ["🥚", 2, "=ei|=eier|=egg|=eggs"], ["🥣", 2, "=tofu|joghurt|jogurt|yoghurt|yogurt|quark|skyr"],
     ["🥩", 3, "fleisch|=rind|rinder|steak|hackfleisch|=hack|schwein|lamm|=beef|=pork|mince|gulasch|schnitzel"],
-    ["🍗", 3, "hähnchen|=huhn|hühnchen|chicken|=pute|putenbrust|turkey"],
-    ["🥓", 3, "aufschnitt|wurstwaren|bacon|schinken|=ham|salami|wurst|chorizo|sausage|würstchen"],
+    ["🍗", 3, "=gans|gänsekeule|=ente|hähnchen|=huhn|hühnchen|chicken|=pute|putenbrust|turkey"],
+    ["🥓", 3, "speck|aufschnitt|wurstwaren|bacon|schinken|=ham|salami|wurst|chorizo|sausage|würstchen"],
     ["🐟", 3, "fisch|lachs|=fish|salmon|=tuna|forelle|kabeljau"], ["🦐", 3, "garnele|shrimp|prawn"],
     ["🍝", 4, "nudel|pasta|spaghetti|penne|lasagne|tagliatelle|fusilli|noodle|gnocchi"],
     ["🍚", 4, "=reis|basmati|=rice|risotto"],
     ["🌾", 4, "getreide|couscous|bulgur|quinoa|haferflocken|=oats|müsli|muesli|cornflakes|polenta|grieß"],
-    ["🥫", 5, "konserve|passata|tomatenmark|kichererbse|linse|lentil|chickpea|brühe|=fond|=stock|broth|kokosmilch|=bohnen|=beans|kidneybohnen"],
-    ["🫒", 5, "-öl|=oil|olive|essig|vinegar|senf|mustard|ketchup|mayo|sojasauce|=soy|pesto"],
-    ["🥜", 5, "nüsse|=nuss|mandel|=nuts|almond|erdnuss|peanut|cashew|walnuss"],
-    ["🍯", 5, "aufstrich|brotaufstrich|honey|marmelade|konfitüre|=jam|nutella|sirup|syrup"],
-    ["🧂", 6, "gewürze|=salt|pfeffer|gewürz|zimt|kümmel|curry|muskat|oregano|paprikapulver|chiliflocken|cumin|cinnamon|vanille|vanilla|lorbeer"],
-    ["🧁", 6, "backzutaten|=backen|flour|zucker|sugar|backpulver|=hefe|yeast|natron|stärke|kakao|cocoa|kuvertüre|puderzucker"],
+    ["🥫", 5, "dose|konserve|passata|tomatenmark|kichererbse|linse|lentil|chickpea|brühe|=fond|=stock|broth|kokosmilch|=bohnen|=beans|kidneybohnen"],
+    ["🫒", 5, "-öl|=oil|olive|essig|balsamico|vinegar|senf|mustard|ketchup|mayo|sojasauce|=soy|pesto"],
+    ["🥜", 5, "maronen|nüsse|=nuss|mandel|=nuts|almond|erdnuss|peanut|cashew|walnuss"],
+    ["🍯", 5, "honig|aufstrich|brotaufstrich|honey|marmelade|konfitüre|=jam|nutella|sirup|syrup"],
+    ["🧂", 6, "=salz|gewürze|=salt|pfeffer|gewürz|zimt|kümmel|curry|muskat|oregano|paprikapulver|chiliflocken|cumin|cinnamon|vanille|vanilla|lorbeer"],
+    ["🧁", 6, "mehl|backzutaten|=backen|flour|zucker|sugar|backpulver|=hefe|yeast|natron|stärke|kakao|cocoa|kuvertüre|puderzucker"],
     ["🧊", 7, "tiefkühl|=tk|frozen|=eis|eiscreme|ice cream|pizza|fischstäbchen"],
-    ["🍫", 8, "süßes|naschzeug|chocolate|=chips|keks|cookie|gummibär|süßigkeit|snack|cracker"],
+    ["🍫", 8, "schokolade|süßes|naschzeug|lebkuchen|spekulatius|=stollen|plätzchen|chocolate|=chips|keks|cookie|gummibär|süßigkeit|snack|cracker"],
     ["🧃", 9, "saft|=säfte|juice|limo|=cola|sprudel|getränk|=drinks|softdrink"], ["💧", 9, "wasser|water"], ["🍺", 9, "=bier|=beer"],
-    ["🍷", 9, "=wein|weißwein|rotwein|=wine|sekt"], ["☕", 9, "kaffee|coffee|=tee|=tea|espresso"],
+    ["🍷", 9, "glühwein|=wein|weißwein|rotwein|=wine|sekt"], ["☕", 9, "kaffee|coffee|=tee|=tea|espresso"],
     ["🧻", 10, "klopapier|toilettenpapier|küchenrolle|küchenpapier|taschentücher|toilet paper|paper towel"],
-    ["🧽", 10, "spülmittel|schwamm|putzmittel|reiniger|müllbeutel|müllsack|alufolie|frischhaltefolie|backpapier|waschmittel|spülmaschinentabs|weichspüler|detergent|sponge|batterie"],
+    ["🧽", 10, "haushaltswaren|spülmittel|schwamm|schwämme|putzmittel|reiniger|müllbeutel|müllsack|alufolie|frischhaltefolie|backpapier|waschmittel|spülmaschinentabs|weichspüler|detergent|sponge|batterie"],
     ["🧴", 11, "drogerie|hygiene|kosmetik|shampoo|duschgel|seife|=soap|zahnpasta|toothpaste|=deo|handcreme|sonnencreme|rasier|wattepads"],
     ["🪥", 11, "zahnbürste|zahnseide|toothbrush"], ["👶", 11, "windeln|diaper"],
   ].map(([icon, aisle, words]) => ({ icon, aisle, words: words.split("|") }));
@@ -863,6 +877,25 @@
     Klopapier Küchenrolle Taschentücher Spülmittel Spülmaschinentabs Waschmittel Weichspüler Müllbeutel Alufolie
     Frischhaltefolie Backpapier Schwämme Allzweckreiniger Batterien Shampoo Duschgel Seife Zahnpasta Zahnbürste Deo
     Rasierer Wattepads Sonnencreme Windeln`.split(/\s+/).map((w) => w.replace(/_/g, " "));
+
+  // What's in season in Germany each month (regional, outdoor or from storage), based on
+  // common German seasonal calendars. November and December get a few festive extras.
+  const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+  const WINTER = "Äpfel Birnen Grünkohl Rosenkohl Rotkohl Weißkohl Wirsing Feldsalat Chicorée Lauch Pastinaken Rote_Bete Schwarzwurzeln Karotten Kartoffeln Zwiebeln Topinambur Sellerie";
+  const SEASON = [
+    WINTER,
+    WINTER,
+    "Äpfel Lauch Feldsalat Chicorée Bärlauch Pastinaken Rote_Bete Schwarzwurzeln Karotten Kartoffeln Weißkohl Rotkohl Zwiebeln",
+    "Bärlauch Rhabarber Spargel Radieschen Spinat Rucola Feldsalat Lauch Äpfel Kartoffeln Frühlingszwiebeln",
+    "Spargel Rhabarber Erdbeeren Radieschen Kohlrabi Spinat Rucola Salat Frühlingszwiebeln Mangold Blumenkohl Bärlauch",
+    "Erdbeeren Spargel Kirschen Johannisbeeren Stachelbeeren Rhabarber Kohlrabi Brokkoli Blumenkohl Erbsen Zucchini Gurken Salat Radieschen Frühkartoffeln Dicke_Bohnen",
+    "Kirschen Himbeeren Heidelbeeren Johannisbeeren Aprikosen Erdbeeren Grüne_Bohnen Zucchini Gurken Tomaten Brokkoli Blumenkohl Kohlrabi Fenchel Mangold Erbsen Pfifferlinge Salat",
+    "Pflaumen Zwetschgen Mirabellen Brombeeren Heidelbeeren Himbeeren Äpfel Birnen Tomaten Paprika Zucchini Auberginen Mais Grüne_Bohnen Gurken Pfifferlinge Fenchel",
+    "Äpfel Birnen Zwetschgen Trauben Brombeeren Holunder Quitten Kürbis Mais Tomaten Paprika Grüne_Bohnen Lauch Rotkohl Brokkoli Steinpilze Zucchini",
+    "Äpfel Birnen Quitten Trauben Walnüsse Kürbis Rosenkohl Rote_Bete Pastinaken Feldsalat Lauch Wirsing Steinpilze Sellerie Karotten Kartoffeln",
+    "Äpfel Birnen Grünkohl Rosenkohl Rotkohl Wirsing Feldsalat Kürbis Pastinaken Rote_Bete Schwarzwurzeln Topinambur Lauch Chicorée Walnüsse Maronen Gans",
+    WINTER + " Walnüsse Maronen Gans Lebkuchen Spekulatius Stollen Plätzchen Glühwein",
+  ].map((m) => m.split(" ").map((w) => w.replace(/_/g, " ")));
 
   const keyOf = (name) => name.trim().toLowerCase().replace(/\s+/g, " ");
   // Firestore ids can't contain "/", so the id is the name, percent-encoded.
@@ -990,10 +1023,41 @@
     const recent = items.filter((i) => i.done && !shown.has(i.id))
       .sort((a, b) => millis(b.doneAt) - millis(a.doneAt)).slice(0, 12);
     $("recent-box").hidden = recent.length === 0;
+    renderIdeas();
     $("recent").replaceChildren(...recent.map((item) =>
       tile(item, { kind: "done", onclick: putBack(item) })));
 
     renderSuggestions();
+  }
+
+  // Seasonal tiles and the household catalog below the list. Things already on the list are left out.
+  function renderIdeas() {
+    const onList = new Set(openItems().map((i) => i.id));
+    const add = (name) => () => addItems([{ name, spec: "" }]).then(() => offerDetails(name)).catch(showError);
+    const ideaTile = (name) => tile({ name, spec: "" }, { kind: "done", onclick: add(name) });
+
+    const month = new Date().getMonth();
+    $("season-title").textContent = `Saisonal im ${MONTHS[month]}`;
+    $("season").replaceChildren(...SEASON[month].filter((n) => !onList.has(idOf(n))).map(ideaTile));
+
+    const groups = new Map();
+    for (const name of SUGGESTIONS) {
+      if (onList.has(idOf(name))) continue;
+      const a = lookup(name)?.aisle ?? OTHER_AISLE;
+      if (!groups.has(a)) groups.set(a, []);
+      groups.get(a).push(name);
+    }
+    // Keep open sections open when the list re-renders.
+    const open = new Set([...$("browse").querySelectorAll("details[open]")].map((d) => d.dataset.aisle));
+    $("browse").replaceChildren(...[...groups.keys()].sort((a, b) => a - b).map((a) => {
+      const names = groups.get(a).sort((x, y) => x.localeCompare(y, "de"));
+      const d = el("details", {},
+        el("summary", {}, AISLES[a] + " ", el("span", { className: "n", textContent: `(${names.length})` })),
+        el("div", { className: "tiles" }, ...names.map(ideaTile)));
+      d.dataset.aisle = a;
+      d.open = open.has(String(a));
+      return d;
+    }));
   }
 
   async function tickOff(item, node) {
