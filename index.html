@@ -225,6 +225,21 @@
   dialog .who { color: var(--muted); font-size: .85rem; margin: .9rem 0 0; }
   dialog .actions { margin-top: 1.25rem; }
 
+  /* Add bar at the bottom of the shopping list */
+  #add-dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 2;
+    background: var(--bg); border-top: 1px solid var(--line);
+    padding: .6rem max(1.25rem, calc((100% - 760px) / 2 + 1.25rem)) calc(.6rem + env(safe-area-inset-bottom));
+  }
+  #add-dock .toolbar { margin: 0; }
+  #suggest { max-height: 55vh; overflow-y: auto; padding-bottom: .6rem; }
+  #suggest .section { margin-top: .2rem; }
+  #view-list { padding-bottom: 5rem; }
+  .list-head { display: flex; justify-content: flex-end; margin: -.25rem 0 -.5rem; }
+  .list-head button { font-size: .9rem; }
+  body.docked #toast, body.docked #error { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  .tiles.flat { margin-top: 1.25rem; }
+
   #toast {
     position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%);
     width: max-content; max-width: calc(100% - 2rem); padding: .5rem .6rem .5rem 1rem;
@@ -327,14 +342,20 @@
     </form>
   </section>
   <section id="view-list" hidden>
-    <form id="add-form" class="toolbar">
-      <input id="add-input" placeholder="Add an item, e.g. 2 l Milch" aria-label="Add an item"
-             autocomplete="off" enterkeyhint="done">
-      <button type="submit" class="primary">Add</button>
-    </form>
-    <div id="suggest" hidden>
-      <h2 class="section">Tap to add</h2>
-      <div id="suggest-tiles" class="tiles"></div>
+    <!-- Bar pinned to the bottom of the screen, with suggestions opening above it (like Bring). -->
+    <div id="add-dock">
+      <div id="suggest" hidden>
+        <h2 class="section">Tap to add</h2>
+        <div id="suggest-tiles" class="tiles"></div>
+      </div>
+      <form id="add-form" class="toolbar">
+        <input type="search" id="add-input" placeholder="Add an item, e.g. 2 l Milch" aria-label="Add an item"
+               autocomplete="off" enterkeyhint="done">
+        <button type="submit" class="primary">Add</button>
+      </form>
+    </div>
+    <div class="list-head">
+      <button type="button" id="group-toggle" class="link"></button>
     </div>
     <div id="shop-body">
       <p id="shop-off" class="center" hidden>
@@ -439,6 +460,7 @@
     $("tabs").hidden = !["book", "recipe", "form", "list", "pick"].includes(view);
     $("tab-list").classList.toggle("active", view === "list");
     $("tab-book").classList.toggle("active", view !== "list");
+    document.body.classList.toggle("docked", view === "list");
     window.scrollTo(0, 0);
   }
 
@@ -990,6 +1012,15 @@
     return node;
   }
 
+  // Sorting the list into aisles can be switched off; each phone remembers its choice.
+  let grouped = true;
+  try { grouped = localStorage.getItem("shopGrouped") !== "no"; } catch {}
+  $("group-toggle").onclick = () => {
+    grouped = !grouped;
+    try { localStorage.setItem("shopGrouped", grouped ? "yes" : "no"); } catch {}
+    renderShop();
+  };
+
   function renderShop() {
     const open = openItems();
     $("list-count").textContent = open.length || "";
@@ -999,6 +1030,11 @@
     $("shop-off").hidden = !shopOff;
     $("shop-empty").hidden = shopOff || open.length > 0;
 
+    const openTile = (item) => tile(item, { onclick: (e) => tickOff(item, e.currentTarget) });
+    $("group-toggle").textContent = grouped ? "☰ Sort by aisle: on" : "▦ Sort by aisle: off";
+    if (!grouped) {
+      $("shop-groups").replaceChildren(el("div", { className: "tiles flat" }, ...open.sort(byName).map(openTile)));
+    } else {
     const groups = new Map();
     for (const item of open) {
       const a = AISLES[item.aisle] ? item.aisle : OTHER_AISLE;
@@ -1008,8 +1044,8 @@
     $("shop-groups").replaceChildren(...[...groups.keys()].sort((a, b) => a - b).map((a) =>
       el("div", {},
         el("h2", { className: "section", textContent: AISLES[a] }),
-        el("div", { className: "tiles" }, ...groups.get(a).sort(byName).map((item) =>
-          tile(item, { onclick: (e) => tickOff(item, e.currentTarget) }))))));
+        el("div", { className: "tiles" }, ...groups.get(a).sort(byName).map(openTile)))));
+    }
 
     // Like Bring: what you buy most often sits right under the list, one tap puts it back.
     const putBack = (item) => () => addItems([{ name: item.name, spec: "" }]).catch(showError);
@@ -1074,7 +1110,6 @@
   function renderSuggestions() {
     const text = $("add-input").value.trim();
     $("suggest").hidden = !text;
-    $("shop-body").hidden = !!text;
     if (!text) return;
     const typed = parseItem(text, true);
     const q = keyOf(typed.name);
