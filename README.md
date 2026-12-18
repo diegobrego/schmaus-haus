@@ -42,6 +42,34 @@ match /shoppingItems/{item} {
 
 Then paste the file into **Firestore Database → Rules** and click **Publish**. Until then the cookbook works as before and the shopping list says it isn't switched on yet.
 
+## Switching on the meal plan
+
+The weekly meal plan (🗓 Wochenplan) uses a third collection, `mealPlan`. Add a block for it next to the other two in `firestore.rules`, again with the **same condition** as your recipes block, then paste the file into **Firestore Database → Rules** and click **Publish**. Until then the meal plan says it isn't switched on yet.
+
+A complete rules file with all three collections looks like this (put your own emails in):
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isFamily() {
+      return request.auth != null
+        && request.auth.token.email_verified
+        && request.auth.token.email in ["you@example.com", "partner@example.com"];
+    }
+    match /recipes/{recipe} {
+      allow read, write: if isFamily();
+    }
+    match /shoppingItems/{item} {
+      allow read, write: if isFamily();
+    }
+    match /mealPlan/{entry} {
+      allow read, write: if isFamily();
+    }
+  }
+}
+```
+
 Favourites are stored on the recipe itself (`favourite: true`), so they need no rule change, unless your recipes block limits which fields a recipe may have.
 
 ## Adding or removing someone
@@ -85,3 +113,15 @@ Collection `shoppingItems`, one document per item name. Ticking an item off keep
 | `doneAt` | when it was ticked off |
 | `recipe` | Linsensuppe, when it came from a recipe |
 | `count` | how often it has been put on the list (feeds "Most selected") |
+
+## What a meal plan entry looks like in the database
+
+Collection `mealPlan`, one document per day and meal, with the id `<date>_<meal>`, such as `2026-12-21_dinner`. Clearing a meal deletes its document.
+
+| Field | Example |
+|---|---|
+| `date` | 2026-12-21 |
+| `slot` | `breakfast`, `lunch` or `dinner` |
+| `recipeId` | id of the recipe, or `null` for your own text like "Reste" |
+| `title` | Linsensuppe (the recipe's name when it was planned, or your own text) |
+| `addedBy`, `addedAt` | who planned it, and when |

@@ -210,6 +210,34 @@
   .recipe .shop { margin-top: .75rem; }
   .hint-line { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 2rem; }
 
+  /* Weekly meal plan */
+  .week-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; text-align: center; }
+  .week-nav button { font-size: 1.4rem; padding: .25rem .75rem; }
+  .week-nav h2 { margin: 0; font: 600 1.4rem/1.2 var(--serif); }
+  .week-nav small { display: block; color: var(--muted); font: .85rem var(--sans); }
+  .days { display: grid; gap: .5rem; margin-top: .9rem; }
+  .day { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .55rem .8rem .7rem; }
+  .day.today { border-color: var(--accent); }
+  .day.past { opacity: .6; }
+  .day h3 { margin: 0 0 .35rem; font: 600 .95rem var(--sans); }
+  .day h3 span { color: var(--muted); font-weight: 400; }
+  .day h3 .now { color: var(--accent); font-weight: 600; margin-left: .3rem; }
+  .slot { display: flex; align-items: center; gap: .5rem; margin-top: .3rem; }
+  .slot-name { flex: none; width: 6.5rem; color: var(--muted); font-size: .8rem; }
+  .meal { flex: 1; min-width: 0; text-align: left; padding: .45rem .75rem; font: 600 1.02rem/1.3 var(--serif);
+    background: var(--soft); border-color: transparent; overflow-wrap: anywhere; }
+  .meal.empty { background: none; border: 1px dashed var(--line); color: var(--muted); font: .9rem var(--sans); }
+  .slot .x { flex: none; color: var(--muted); padding: .3rem .4rem; }
+  .plan-recipes { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; gap: .35rem; max-height: 42vh; overflow-y: auto; }
+  .plan-recipes button { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: .75rem; }
+  .plan-recipes .meta { color: var(--muted); font-size: .8rem; }
+  .plan-recipes p { color: var(--muted); margin: .25rem 0; }
+  .pick-group { margin: .9rem 0 .1rem; color: var(--muted); font: 600 .78rem/1.2 var(--sans); letter-spacing: .05em; text-transform: uppercase; }
+  @media (max-width: 480px) {
+    #tabs a { font-size: .85rem; padding: .55rem .2rem; }
+    .slot-name { width: 5.2rem; }
+  }
+
   dialog {
     width: min(420px, calc(100% - 2rem)); padding: 1.25rem; border: 1px solid var(--line);
     border-radius: var(--radius); background: var(--card); color: var(--ink);
@@ -271,6 +299,7 @@
 
 <nav id="tabs" hidden>
   <a href="#book" id="tab-book" data-i18n="tabBook">📖 Cookbook</a>
+  <a href="#plan" id="tab-plan" data-i18n="tabPlan">🗓 Meal plan</a>
   <a href="#list" id="tab-list"><span data-i18n="tabList">🛒 Shopping list</span><span id="list-count"></span></a>
 </nav>
 
@@ -318,6 +347,19 @@
     <p class="hint" data-i18n="pickHint">Tap everything you need to buy.</p>
     <ul id="pick-list" class="picks"></ul>
     <div class="pick-bar"><button class="primary" id="pick-add" disabled>Add to shopping list</button></div>
+  </section>
+
+  <section id="view-plan" hidden>
+    <div class="week-nav">
+      <button type="button" class="link" id="week-prev">‹</button>
+      <h2><span id="week-title"></span><small id="week-range"></small></h2>
+      <button type="button" class="link" id="week-next">›</button>
+    </div>
+    <div class="list-head"><button type="button" id="meals-toggle" class="link"></button></div>
+    <p id="plan-off" class="center" hidden data-i18n-html="planOff"></p>
+    <div id="plan-days" class="days"></div>
+    <button type="button" id="plan-shop" class="primary wide" data-i18n="planShop">🛒 Add ingredients to shopping list</button>
+    <p class="hint-line" data-i18n="planHint"></p>
   </section>
 
   <section id="view-form" hidden>
@@ -410,6 +452,20 @@
   </form>
 </dialog>
 
+<dialog id="plan-dialog">
+  <form id="plan-form" method="dialog">
+    <h2 id="plan-day" tabindex="-1" autofocus></h2>
+    <input type="search" id="plan-search" aria-label="Search recipes" data-i18n-placeholder="searchRecipes" autocomplete="off">
+    <ul id="plan-recipes" class="plan-recipes"></ul>
+    <label for="plan-own" data-i18n="ownEntry">Or something else</label>
+    <div class="toolbar">
+      <input id="plan-own" maxlength="100" data-i18n-placeholder="ownPlaceholder" autocomplete="off">
+      <button type="submit" class="primary" data-i18n="add">Add</button>
+    </div>
+    <div class="actions"><span></span><button type="button" id="plan-cancel" data-i18n="cancel">Cancel</button></div>
+  </form>
+</dialog>
+
 <div id="toast" role="status" hidden><span id="toast-text"></span><button id="toast-action" hidden></button></div>
 <div id="error" role="alert" hidden></div>
 
@@ -436,6 +492,7 @@
   const db = getFirestore(app);
   const recipesRef = collection(db, "recipes");
   const shopRef = collection(db, "shoppingItems");
+  const planRef = collection(db, "mealPlan");
 
   // ---------- language ----------
   // German is the default. Every text the app shows must exist in both languages here.
@@ -475,6 +532,16 @@
       forget: "Vergessen", remove: "Entfernen",
       themeAuto: "Design: wie dein Handy", themeDark: "Design: dunkel", themeLight: "Design: hell", tapToChange: "(tippen zum Ändern)",
       langSwitch: "Switch to English",
+      tabPlan: "🗓 Wochenplan", thisWeek: "Diese Woche", nextWeek: "Nächste Woche", lastWeek: "Letzte Woche",
+      prevWeekAria: "Vorherige Woche", nextWeekAria: "Nächste Woche", today: "heute",
+      meals: ["Frühstück", "Mittagessen", "Abendessen"],
+      mealsShown: ["🍽 Mahlzeiten: nur Abendessen", "🍽 Mahlzeiten: Mittag + Abend", "🍽 Mahlzeiten: alle"],
+      pickMeal: "+ Rezept wählen", ownEntry: "Oder etwas anderes", ownPlaceholder: "Reste, Pizza bestellen, Essen gehen…",
+      planShop: "🛒 Zutaten auf die Einkaufsliste",
+      planHint: "Was einer von euch einträgt, sieht der andere sofort. Tippe auf ein Gericht, um das Rezept zu öffnen.",
+      planOff: "Der Wochenplan ist in der Datenbank noch nicht freigeschaltet. Füge die <code>mealPlan</code>-Zeilen zu deinen Firestore-Regeln hinzu (siehe README) und lade neu.",
+      backToPlan: "← Zurück zum Wochenplan", pickWeekTitle: (r) => `Zutaten für ${r}`,
+      pickWeekHint: "Gerichte ab heute. Alles, was noch nicht auf der Liste steht, ist schon ausgewählt.",
       errDomain: "Diese Webadresse darf sich noch nicht anmelden. Füge sie in Firebase unter Authentication → Settings → Authorized domains hinzu.",
       errNoGoogle: "Die Google-Anmeldung ist noch nicht eingeschaltet. Aktiviere sie in Firebase unter Authentication → Sign-in method.",
       errPopup: "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und versuche es erneut.",
@@ -518,6 +585,16 @@
       forget: "Forget item", remove: "Remove",
       themeAuto: "Theme: like your phone", themeDark: "Theme: dark", themeLight: "Theme: light", tapToChange: "(tap to change)",
       langSwitch: "Auf Deutsch umstellen",
+      tabPlan: "🗓 Meal plan", thisWeek: "This week", nextWeek: "Next week", lastWeek: "Last week",
+      prevWeekAria: "Previous week", nextWeekAria: "Next week", today: "today",
+      meals: ["Breakfast", "Lunch", "Dinner"],
+      mealsShown: ["🍽 Meals: dinner only", "🍽 Meals: lunch + dinner", "🍽 Meals: all"],
+      pickMeal: "+ Pick a recipe", ownEntry: "Or something else", ownPlaceholder: "Leftovers, takeaway, eating out…",
+      planShop: "🛒 Add ingredients to shopping list",
+      planHint: "Whatever one of you plans shows up for the other right away. Tap a meal to open its recipe.",
+      planOff: "The meal plan isn't switched on in the database yet. Add the <code>mealPlan</code> lines to your Firestore rules (see README), then reload.",
+      backToPlan: "← Back to meal plan", pickWeekTitle: (r) => `Ingredients for ${r}`,
+      pickWeekHint: "Meals from today on. Everything not on the list yet is already selected.",
       errDomain: "This web address isn't allowed to sign in yet. Add it in Firebase under Authentication → Settings → Authorized domains.",
       errNoGoogle: "Google sign-in isn't switched on yet. Enable it in Firebase under Authentication → Sign-in method.",
       errPopup: "Your browser blocked the sign-in window. Allow pop-ups for this page and try again.",
@@ -544,13 +621,15 @@
   }
 
   const FIELDS = ["title", "category", "servings", "time", "ingredients", "steps", "notes"];
-  const VIEWS = ["loading", "signedout", "denied", "book", "recipe", "form", "list", "pick"];
+  const VIEWS = ["loading", "signedout", "denied", "book", "recipe", "form", "list", "pick", "plan"];
   const OTHER = t("other");
   const FAVS = t("favs");
 
   let recipes = [];
   let items = [];         // every shopping item ever used; done = already bought
   let shopOff = false;    // true while the database rules don't allow the shopping list yet
+  let plan = [];          // meal plan entries, one per day and meal
+  let planOff = false;    // true while the database rules don't allow the meal plan yet
   let stopListening = [];
   let loaded = false;
   let openId = null;     // recipe shown in the recipe view
@@ -565,9 +644,9 @@
   function show(view) {
     current = view;
     for (const v of VIEWS) $("view-" + v).hidden = v !== view;
-    $("tabs").hidden = !["book", "recipe", "form", "list", "pick"].includes(view);
-    $("tab-list").classList.toggle("active", view === "list");
-    $("tab-book").classList.toggle("active", view !== "list");
+    $("tabs").hidden = !["book", "recipe", "form", "list", "pick", "plan"].includes(view);
+    const tab = view === "list" ? "list" : view === "plan" || (view === "pick" && pickMode === "week") ? "plan" : "book";
+    for (const name of ["book", "plan", "list"]) $("tab-" + name).classList.toggle("active", tab === name);
     document.body.classList.toggle("docked", view === "list");
     window.scrollTo(0, 0);
   }
@@ -626,7 +705,13 @@
     } else if (page === "edit" && exists) {
       openForm(id);
     } else if (page === "shop" && exists) {
-      openPicker(id);
+      openPicker("recipe", id);
+    } else if (page === "plan") {
+      planWeek = weekOf(id);
+      show("plan");
+      renderPlan();
+    } else if (page === "shopweek") {
+      openPicker("week", weekOf(id));
     } else if (page === "list") {
       renderShop();
       show("list");
@@ -682,6 +767,7 @@
     stopListening = [];
     recipes = [];
     items = [];
+    plan = [];
     loaded = false;
     openId = editingId = null;
 
@@ -695,6 +781,7 @@
     stopListening.push(onSnapshot(recipesRef, (snap) => {
       recipes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byTitle);
       renderList();
+      renderPlan();
       if (!loaded) {
         loaded = true;
         route();
@@ -721,6 +808,18 @@
       shopOff = err.code === "permission-denied";
       if (!shopOff) showError(err);
       renderShop();
+    }));
+
+    // Live view of the meal plan, so both phones always show the same week.
+    stopListening.push(onSnapshot(planRef, (snap) => {
+      planOff = false;
+      plan = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderPlan();
+      if (current === "pick") renderPicker();
+    }, (err) => {
+      planOff = err.code === "permission-denied";
+      if (!planOff) showError(err);
+      renderPlan();
     }));
   });
 
@@ -1089,7 +1188,7 @@
     const who = user.displayName || user.email;
     const batch = writeBatch(db);
     const seen = new Map();
-    for (const { name, spec } of list) {
+    for (const { name, spec, recipe } of list) {
       const id = idOf(name);
       const old = seen.get(id) || items.find((i) => i.id === id);
       const stillOpen = old && !old.done;
@@ -1101,7 +1200,7 @@
         done: false,
         addedBy: who,
         addedAt: serverTimestamp(),
-        recipe: recipeTitle || (stillOpen && old.recipe) || null,
+        recipe: recipe || recipeTitle || (stillOpen && old.recipe) || null,
         count: increment(1),   // how often it was put on the list, for "Most selected"
       };
       seen.set(id, { ...data, done: false });
@@ -1269,63 +1368,223 @@
     toast(t("isOnList", itemByKey(name)?.name || name), t("addDetails"), () => openItem(idOf(name), true));
   }
 
-  // ---------- adding a recipe's ingredients ----------
+  // ---------- adding ingredients: one recipe, or everything planned for a week ----------
 
-  let picked = new Set();   // indexes of the ingredient lines tapped so far
+  let picked = new Set();   // keys of the ingredient lines tapped so far
+  let pickMode = "recipe";  // "recipe" (#shop/<recipe id>) or "week" (#shopweek/<monday>)
   let pickId = null;
 
-  function openPicker(id) {
-    if (pickId !== id || current !== "pick") picked = new Set();
-    pickId = id;
+  // The lines to choose from. In week mode: every planned recipe from today to Sunday,
+  // so a recipe planned twice adds its amounts twice ("200 g + 200 g").
+  function pickLines() {
+    if (pickMode === "recipe") {
+      const r = recipes.find((x) => x.id === pickId);
+      return r && lines(r.ingredients).map((line, i) => ({ key: String(i), line, recipe: r }));
+    }
+    const today = dayKey(new Date());
+    return weekEntries(pickId).filter((e) => e.date >= today).flatMap((e) => {
+      const r = recipeOf(e);
+      return r ? lines(r.ingredients).map((line, i) => ({ key: `${e.id}#${i}`, line, recipe: r, entry: e })) : [];
+    });
+  }
+
+  function openPicker(mode, id) {
+    if (pickMode !== mode || pickId !== id || current !== "pick") {
+      pickMode = mode;
+      pickId = id;
+      picked = new Set();
+      // For a week, start with everything that isn't on the list yet.
+      if (mode === "week") for (const x of pickLines()) {
+        const there = itemByKey(parseItem(x.line).name);
+        if (!there || there.done) picked.add(x.key);
+      }
+    }
     renderPicker();
     show("pick");
   }
 
   function renderPicker() {
-    const r = recipes.find((x) => x.id === pickId);
-    if (!r) return;
-    const ingredients = lines(r.ingredients);
-    $("pick-title").textContent = r.title;
-    $("pick-list").replaceChildren(...ingredients.map((line, i) => {
-      const item = parseItem(line);
+    const list = pickLines();
+    if (!list) return;
+    const week = pickMode === "week";
+    $("pick-back").textContent = week ? t("backToPlan") : t("backToRecipe");
+    $("pick-title").textContent = week ? t("pickWeekTitle", weekRange(pickId)) : recipes.find((x) => x.id === pickId).title;
+    $("view-pick").querySelector(".hint").textContent = week ? t("pickWeekHint") : t("pickHint");
+    const rows = [];
+    let group = null;
+    for (const x of list) {
+      if (week && x.entry.id !== group) {
+        group = x.entry.id;
+        rows.push(el("li", { className: "pick-group", textContent: `${dayName(parseDay(x.entry.date))} · ${x.recipe.title}` }));
+      }
+      const item = parseItem(x.line);
       const there = itemByKey(item.name);
-      const same = [item.spec, item.name].filter(Boolean).join(" ") === line;
+      const same = [item.spec, item.name].filter(Boolean).join(" ") === x.line;
       const note = [!same && t("adds", item.name, item.spec),
         there && !there.done && t("alreadyOnList")].filter(Boolean).join(" · ");
-      return el("li", {}, el("button", {
-        type: "button", className: "pick", ariaPressed: String(picked.has(i)),
-        onclick: () => { picked.has(i) ? picked.delete(i) : picked.add(i); renderPicker(); },
-      }, el("span", { className: "check", textContent: picked.has(i) ? "✓" : "" }),
-        el("span", { className: "what" }, el("span", { textContent: line }), note && el("small", { textContent: note }))));
-    }));
-    $("pick-all").textContent = picked.size === ingredients.length ? t("selectNone") : t("selectAll");
-    $("pick-add").disabled = picked.size === 0;
-    $("pick-add").textContent = picked.size
-      ? t("addN", picked.size) : t("addToListPlain");
+      rows.push(el("li", {}, el("button", {
+        type: "button", className: "pick", ariaPressed: String(picked.has(x.key)),
+        onclick: () => { picked.has(x.key) ? picked.delete(x.key) : picked.add(x.key); renderPicker(); },
+      }, el("span", { className: "check", textContent: picked.has(x.key) ? "✓" : "" }),
+        el("span", { className: "what" }, el("span", { textContent: x.line }), note && el("small", { textContent: note })))));
+    }
+    $("pick-list").replaceChildren(...rows);
+    const count = list.filter((x) => picked.has(x.key)).length;
+    $("pick-all").textContent = list.length && count === list.length ? t("selectNone") : t("selectAll");
+    $("pick-add").disabled = count === 0;
+    $("pick-add").textContent = count ? t("addN", count) : t("addToListPlain");
   }
 
-  $("pick-back").onclick = () => go("#recipe/" + pickId, true);
+  const pickBackHash = () => (pickMode === "week" ? "#plan/" : "#recipe/") + pickId;
+  $("pick-back").onclick = () => go(pickBackHash(), true);
   $("pick-all").onclick = () => {
-    const count = lines(recipes.find((x) => x.id === pickId)?.ingredients).length;
-    picked = picked.size === count ? new Set() : new Set([...Array(count).keys()]);
+    const list = pickLines() || [];
+    const all = list.every((x) => picked.has(x.key));
+    picked = all ? new Set() : new Set(list.map((x) => x.key));
     renderPicker();
   };
   $("pick-add").onclick = async () => {
-    const r = recipes.find((x) => x.id === pickId);
-    if (!r || !picked.size) return;
-    const ingredients = lines(r.ingredients);
-    const chosen = [...picked].sort((a, b) => a - b).map((i) => parseItem(ingredients[i]));
+    const chosen = (pickLines() || []).filter((x) => picked.has(x.key))
+      .map((x) => ({ ...parseItem(x.line), recipe: x.recipe.title }));
+    if (!chosen.length) return;
     $("pick-add").disabled = true;
     try {
-      await addItems(chosen, r.title);
+      await addItems(chosen);
       picked = new Set();
-      go("#recipe/" + r.id, true);
+      go(pickBackHash(), true);
       toast(t("addedN", chosen.length), t("openList"), () => go("#list"));
     } catch (err) {
       showError(err);
       $("pick-add").disabled = false;
     }
   };
+
+  // ---------- weekly meal plan ----------
+  // Collection "mealPlan", one document per day and meal: id "2026-12-21_dinner".
+  // An entry points at a recipe (recipeId) or is just text ("Reste", "Pizza bestellen").
+
+  const SLOTS = ["breakfast", "lunch", "dinner"];
+  const LOCALE = lang === "de" ? "de-DE" : "en-GB";
+  const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const parseDay = (key) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d); };
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const mondayOf = (d) => addDays(d, -((d.getDay() + 6) % 7));
+  // "#plan/<any date>" shows that date's week; anything else shows this week.
+  const weekOf = (key) => dayKey(mondayOf(/^\d{4}-\d{2}-\d{2}$/.test(key || "") ? parseDay(key) : new Date()));
+  const shortDate = (d) => d.toLocaleDateString(LOCALE, { day: "numeric", month: "numeric" });
+  const dayName = (d) => d.toLocaleDateString(LOCALE, { weekday: "long" });
+  const weekRange = (monday) => `${shortDate(parseDay(monday))} – ${shortDate(addDays(parseDay(monday), 6))}`;
+  const recipeOf = (entry) => entry.recipeId && recipes.find((r) => r.id === entry.recipeId);
+  const weekEntries = (monday) => {
+    const days = new Set([...Array(7).keys()].map((i) => dayKey(addDays(parseDay(monday), i))));
+    return plan.filter((e) => days.has(e.date))
+      .sort((a, b) => a.date.localeCompare(b.date) || SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
+  };
+
+  let planWeek = weekOf();
+  // How many meals a day to show: 1 = dinner, 2 = lunch + dinner, 3 = all. Each phone remembers it.
+  let mealsShown = 1;
+  try { mealsShown = [1, 2, 3].includes(Number(localStorage.getItem("planMeals"))) ? Number(localStorage.getItem("planMeals")) : 1; } catch {}
+  $("meals-toggle").onclick = () => {
+    mealsShown = mealsShown % 3 + 1;
+    try { localStorage.setItem("planMeals", mealsShown); } catch {}
+    renderPlan();
+  };
+
+  function renderPlan() {
+    if (current !== "plan") return;
+    const monday = parseDay(planWeek);
+    const today = dayKey(new Date());
+    const weeks = Math.round((monday - mondayOf(new Date())) / (7 * 864e5));
+    const title = { "-1": t("lastWeek"), 0: t("thisWeek"), 1: t("nextWeek") }[weeks];
+    $("week-title").textContent = title || weekRange(planWeek);
+    $("week-range").textContent = title ? weekRange(planWeek) : "";
+    $("plan-off").hidden = !planOff;
+    $("meals-toggle").textContent = t("mealsShown")[mealsShown - 1];
+    const byId = new Map(plan.map((e) => [e.id, e]));
+    $("plan-days").replaceChildren(...[...Array(7).keys()].map((i) => {
+      const day = addDays(monday, i);
+      const key = dayKey(day);
+      // Filled meals always show, even if that meal is switched off on this phone.
+      const slots = SLOTS.filter((s, j) => j >= 3 - mealsShown || byId.has(`${key}_${s}`));
+      return el("div", { className: "day" + (key === today ? " today" : key < today ? " past" : "") },
+        el("h3", {}, dayName(day) + " ", el("span", { textContent: shortDate(day) }),
+          key === today && el("span", { className: "now", textContent: t("today") })),
+        ...slots.map((s) => slotRow(key, s, byId.get(`${key}_${s}`), slots.length > 1)));
+    }));
+    $("plan-shop").disabled = planOff ||
+      !weekEntries(planWeek).some((e) => e.date >= today && lines(recipeOf(e)?.ingredients).length);
+  }
+
+  function slotRow(date, slot, entry, withLabel) {
+    const r = entry && recipeOf(entry);
+    return el("div", { className: "slot" },
+      withLabel && el("span", { className: "slot-name", textContent: t("meals")[SLOTS.indexOf(slot)] }),
+      entry
+        ? el("button", { type: "button", className: "meal", textContent: r?.title || entry.title,
+            onclick: () => (r ? openRecipe(r.id) : chooseMeal(date, slot)) })
+        : el("button", { type: "button", className: "meal empty", textContent: t("pickMeal"),
+            onclick: () => chooseMeal(date, slot) }),
+      entry && el("button", { type: "button", className: "link x", textContent: "✕", title: t("remove"), ariaLabel: t("remove"),
+        onclick: () => deleteDoc(doc(db, "mealPlan", entry.id)).catch(showError) }));
+  }
+
+  const go7 = (n) => go("#plan/" + dayKey(addDays(parseDay(planWeek), n)), true);
+  $("week-prev").onclick = () => go7(-7);
+  $("week-next").onclick = () => go7(7);
+  $("week-prev").title = $("week-prev").ariaLabel = t("prevWeekAria");
+  $("week-next").title = $("week-next").ariaLabel = t("nextWeekAria");
+  $("plan-shop").onclick = () => go("#shopweek/" + planWeek);
+
+  // Choosing a meal: a recipe from the cookbook (favourites first), or your own text.
+  const planDialog = $("plan-dialog");
+  let choosing = null;   // { date, slot }
+
+  function chooseMeal(date, slot) {
+    choosing = { date, slot };
+    const day = parseDay(date);
+    $("plan-day").textContent = `${dayName(day)}, ${shortDate(day)} · ${t("meals")[SLOTS.indexOf(slot)]}`;
+    $("plan-search").value = "";
+    const entry = plan.find((e) => e.id === `${date}_${slot}`);
+    $("plan-own").value = entry && !entry.recipeId ? entry.title : "";
+    renderChoices();
+    history.pushState({ dialog: true }, "", location.hash);
+    planDialog.showModal();
+  }
+
+  function renderChoices() {
+    const query = $("plan-search").value.trim().toLowerCase();
+    const matches = recipes.filter((r) => !query ||
+      [r.title, r.category, r.ingredients].some((f) => (f || "").toLowerCase().includes(query)))
+      .sort((a, b) => !!b.favourite - !!a.favourite || byTitle(a, b));
+    $("plan-recipes").replaceChildren(...(matches.length
+      ? matches.map((r) => el("li", {}, el("button", { type: "button", onclick: () => saveMeal({ recipeId: r.id, title: r.title }) },
+          el("span", {}, r.favourite && el("span", { className: "heart", textContent: "♥ " }), r.title),
+          el("span", { className: "meta", textContent: r.category || "" }))))
+      : [el("li", {}, el("p", { textContent: recipes.length ? t("nothingMatches", $("plan-search").value.trim()) : t("noRecipes") }))]));
+  }
+
+  async function saveMeal({ recipeId = null, title }) {
+    const { date, slot } = choosing;
+    const user = auth.currentUser;
+    closeDialog(planDialog);
+    try {
+      await setDoc(doc(db, "mealPlan", `${date}_${slot}`), {
+        date, slot, recipeId, title, addedBy: user.displayName || user.email, addedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  $("plan-search").oninput = renderChoices;
+  $("plan-form").onsubmit = (e) => {
+    e.preventDefault();
+    const title = $("plan-own").value.trim();
+    if (title) saveMeal({ title });
+  };
+  $("plan-cancel").onclick = () => closeDialog(planDialog);
+  planDialog.addEventListener("cancel", (e) => { e.preventDefault(); closeDialog(planDialog); });
 
   function toast(text, action, onAction) {
     $("toast-text").textContent = text;
@@ -1366,12 +1625,13 @@
     if (focusDetails) $("i-spec").focus();
   }
 
-  function closeItem() {
-    if (!dialog.open) return;
-    dialog.close();
+  function closeDialog(d) {
+    if (!d.open) return;
+    d.close();
     if (history.state?.dialog) history.back();
   }
-  window.addEventListener("popstate", () => dialog.open && dialog.close());
+  const closeItem = () => closeDialog(dialog);
+  window.addEventListener("popstate", () => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
   dialog.addEventListener("cancel", (e) => { e.preventDefault(); closeItem(); });
   $("i-cancel").onclick = closeItem;
 
