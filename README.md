@@ -128,7 +128,7 @@ Schmaus Haus can send three kinds of notification to the phone, each with its ow
 - **Aufgaben mit Uhrzeit**: a reminder 10 minutes to 2 hours before a task that has a time.
 - **Einkaufsliste**: when the other person adds something to the shopping list.
 
-**Everything is off by default.** Nothing is sent until (1) you do the one-time setup below and (2) someone opens **Menü → 🔔 Benachrichtigungen** on their phone (the bell next to "Abmelden" on a computer), switches on **Auf diesem Gerät**, allows notifications and then switches on the kinds they want. Each phone has its own settings, and switching the phone off deletes its entry again.
+**Everything is off by default.** Nothing is sent until (1) you do the one-time setup below and (2) someone opens **Einstellungen** (the slider button in the header, or **Menü → ⚙️ Einstellungen**) on their phone, switches on **Auf diesem Gerät**, allows notifications and then switches on the kinds they want. Each phone has its own settings, and switching the phone off deletes its entry again.
 
 How it works: the phone gets a token from Firebase Cloud Messaging and saves it with its choices in the Firestore collection `notifyDevices`. A GitHub Actions job (`.github/workflows/notify.yml`, code in `notify/`) runs every 15 minutes for free, checks what's due and sends it. So a message can arrive up to about 15 minutes late (GitHub sometimes runs scheduled jobs a bit late too). `sw.js` shows the messages and opens the right page when you tap one.
 
