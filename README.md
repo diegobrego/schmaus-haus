@@ -127,6 +127,34 @@ Collection `recipes`, one document per recipe:
 | `createdBy`, `updatedBy` | name of whoever saved it |
 | `createdAt`, `updatedAt` | set by the server |
 | `favourite` | `true` when someone hearted it (shared by everyone) |
+| `url` | link to where the recipe came from (optional) |
+
+If your recipes block in `firestore.rules` limits which fields a recipe may have, add `url` to that list.
+
+## Scanning recipes and importing them from a link
+
+On **Neues Rezept** (or **Bearbeiten**) the box at the top fills in the form for you. Nothing is saved until you press **Rezept speichern**, so you can fix everything first.
+
+- **Foto scannen** reads the text of one or more photos right on the phone, with [Tesseract.js](https://github.com/naptha/tesseract.js) and its German and English language data. The photo never leaves the device. The library and language data (a few MB) come from the jsDelivr CDN the first time you scan, so the first scan needs a connection and takes a little longer. Printed cookbook pages work well; handwriting doesn't.
+- **Link zum Rezept** is saved with the recipe and shown as "Quelle" on the recipe page. **Holen** fetches the page and reads the recipe data most recipe sites publish for search engines (schema.org `Recipe`). Browsers don't let a website read other websites, so the app first tries the page directly and then goes through free public relays (`api.allorigins.win`, `api.codetabs.com`). Only the recipe link is sent to them, never your account or recipes. They can be slow or down now and then; the link is kept either way.
+
+### Optional: your own relay
+
+If the public relays get unreliable, a free Cloudflare Worker does the same job. Create a Worker with this code, then put `(u) => "https://<your-worker>.workers.dev/?url=" + encodeURIComponent(u)` at the top of `RELAYS` in `index.html`:
+
+```js
+export default {
+  async fetch(request) {
+    const target = new URL(request.url).searchParams.get("url");
+    if (!target || !/^https?:\/\//.test(target)) return new Response("Missing url", { status: 400 });
+    const res = await fetch(target, { headers: { "user-agent": "Mozilla/5.0 (Schmaus Haus recipe import)" } });
+    return new Response(await res.text(), {
+      status: res.status,
+      headers: { "content-type": "text/html; charset=utf-8", "access-control-allow-origin": "https://yourname.github.io" },
+    });
+  },
+};
+```
 
 ## What a shopping item looks like in the database
 
