@@ -57,9 +57,9 @@ Then paste the file into **Firestore Database → Rules** and click **Publish**.
 
 Favourites are stored on the recipe itself (`favourite: true`), so they need no rule change, unless your recipes block limits which fields a recipe may have.
 
-## Switching on the meal plan and the to-do list
+## Switching on the meal plan, the to-do list and the birthdays
 
-The weekly meal plan (🗓 Wochenplan) uses the collection `mealPlan` and the shared to-do list (appointments, repairs, paperwork) uses `todos`. Add a block for each next to the others in `firestore.rules`, with the **same condition** as your recipes block. The whole file then looks like this (put your own emails in, in lowercase):
+The weekly meal plan (🗓 Wochenplan) uses the collection `mealPlan`, the shared to-do list (appointments, repairs, paperwork) uses `todos` and the birthdays (🎂 Geburtstage) use `birthdays`. Add a block for each next to the others in `firestore.rules`, with the **same condition** as your recipes block. The whole file then looks like this (put your own emails in, in lowercase):
 
 ```
 rules_version = '2';
@@ -90,11 +90,15 @@ service cloud.firestore {
     match /todos/{taskId} {
       allow read, write: if isGuest();
     }
+
+    match /birthdays/{birthdayId} {
+      allow read, write: if isGuest();
+    }
   }
 }
 ```
 
-Paste it into **Firestore Database → Rules** and click **Publish**. Until then the rest of the app works as before, and the meal plan and to-do tabs say they aren't switched on yet.
+Paste it into **Firestore Database → Rules** and click **Publish**. Until then the rest of the app works as before, and the meal plan, to-do and birthday pages say they aren't switched on yet.
 
 Who a task can be for (Diego, Anna or both) is set in `PEOPLE` near the top of the to-do section in `index.html`.
 
@@ -199,3 +203,17 @@ Collection `todos`, one document per task:
 | `note` | free text |
 | `done`, `doneAt` | ticked off, and when |
 | `createdBy`, `createdAt`, `updatedBy`, `updatedAt` | who added or changed it, and when |
+
+## What a birthday looks like in the database
+
+Collection `birthdays`, one document per person:
+
+| Field | Example |
+|---|---|
+| `name` | Oma Hilde |
+| `day`, `month` | `24`, `3` (24 March) |
+| `year` | `1946`, or `null` when you don't know it (then no age is shown) |
+| `note` | free text, e.g. a gift idea |
+| `createdBy`, `createdAt`, `updatedBy`, `updatedAt` | who added or changed it, and when |
+
+The page sorts everyone by the next time their birthday comes round. The **⬇ Als CSV exportieren** button at the end of the list downloads `geburtstage.csv` as `Name;Day;Month;Year` (semicolons, UTF-8, year empty when unknown) for other tools. A birthday on 29 February shows up on 28 February in other years.
