@@ -1656,7 +1656,8 @@
           el("span", { className: "cal-wd", textContent: i === 0 ? t("calToday") : d.toLocaleDateString(locale(), { weekday: "short" }).replace(".", "") }),
           el("span", { className: "cal-num", textContent: String(d.getDate()) }),
           el("span", { className: "cal-dots", ariaHidden: "true" },
-            ...list.slice(0, 3).map((e) => el("i", { className: "cal-dot k-" + e.kind })),
+            // Up to three dots; with more, two dots and a "+" so the day tile never overflows.
+            ...list.slice(0, list.length > 3 ? 2 : 3).map((e) => el("i", { className: "cal-dot k-" + e.kind })),
             list.length > 3 && el("b", { textContent: "+" })));
       }));
 
