@@ -1,7 +1,7 @@
 {
   "name": "Schmaus Haus",
   "short_name": "Schmaus Haus",
-  "description": "Unser Zuhause-Helfer: Kochbuch, Wochenplan, Einkaufsliste und Aufgaben.",
+  "description": "Unser Zuhause-Helfer: Kalender, Kochbuch, Wochenplan, Einkaufsliste und Aufgaben.",
   "lang": "de",
   "id": "./",
   "start_url": "./#home",

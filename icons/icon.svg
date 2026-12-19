@@ -1,13 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Schmaus Haus app icon: our smiling pot on cream paper. Colours from STYLE.md. -->
+  <!-- Schmaus Haus app icon: our two mice, head to head, with a little heart on cream paper. Colours from STYLE.md. -->
   <rect width="64" height="64" fill="#fbf5e9"/>
-  <g transform="translate(9 9.5) scale(.72)" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path stroke="#231d3a" d="M23 11c-2.5-2.5 2.5-4.5 0-8M32 11c-2.5-2.5 2.5-4.5 0-8M41 11c-2.5-2.5 2.5-4.5 0-8"/>
-    <path stroke="#231d3a" d="M10 31H5M54 31h5"/>
-    <path fill="#ff6b45" stroke="#231d3a" d="M10 24h44v17c0 9-7 16-16 16H26c-9 0-16-7-16-16z"/>
-    <path fill="#7d86ff" stroke="#231d3a" d="M13 23c0-5 8.5-8.5 19-8.5S51 18 51 23z"/>
-    <circle fill="#ffd23f" cx="19.5" cy="42" r="3"/><circle fill="#ffd23f" cx="44.5" cy="42" r="3"/>
-    <circle fill="#231d3a" cx="25" cy="35.5" r="2.6"/><circle fill="#231d3a" cx="39" cy="35.5" r="2.6"/>
-    <path stroke="#231d3a" d="M27.5 43c2.8 2.8 6.2 2.8 9 0"/>
+  <g transform="translate(5.1 8.8) scale(.84)" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#ff6b45" stroke="#231d3a" stroke-width="2.2" d="M32 14.5c-3-2.6-6.4-4.6-6.4-7.6 0-2 1.6-3.4 3.3-3.4 1.4 0 2.5.8 3.1 2 .6-1.2 1.7-2 3.1-2 1.7 0 3.3 1.4 3.3 3.4 0 3-3.4 5-6.4 7.6z"/>
+    <g transform="translate(45.5 38) rotate(12)"><circle fill="#ffffff" stroke="#231d3a" cx="-11" cy="-12" r="7.5"/><circle fill="#ff9ccf" cx="-11" cy="-12" r="3.6"/>
+      <circle fill="#ffffff" stroke="#231d3a" cx="11" cy="-12" r="7.5"/><circle fill="#ff9ccf" cx="11" cy="-12" r="3.6"/>
+      <ellipse fill="#ffffff" stroke="#231d3a" cx="0" cy="1" rx="15" ry="13"/>
+      <circle fill="#231d3a" cx="-5.5" cy="-1" r="2.3"/><circle fill="#231d3a" cx="5.5" cy="-1" r="2.3"/>
+      <circle fill="#ff9ccf" cx="-9.5" cy="5.5" r="2.4"/><circle fill="#ff9ccf" cx="9.5" cy="5.5" r="2.4"/>
+      <path stroke="#231d3a" stroke-width="2.2" d="M-3.5 7c1.2 1.4 2.4 1.4 3.5 0 1.1 1.4 2.3 1.4 3.5 0"/>
+      <ellipse fill="#ff6b45" stroke="#231d3a" stroke-width="1.6" cx="0" cy="3.8" rx="1.9" ry="1.4"/></g>
+    <g transform="translate(18.5 38) rotate(-12)"><circle fill="#7d86ff" stroke="#231d3a" cx="-11" cy="-12" r="7.5"/><circle fill="#ff9ccf" cx="-11" cy="-12" r="3.6"/>
+      <circle fill="#7d86ff" stroke="#231d3a" cx="11" cy="-12" r="7.5"/><circle fill="#ff9ccf" cx="11" cy="-12" r="3.6"/>
+      <ellipse fill="#7d86ff" stroke="#231d3a" cx="0" cy="1" rx="15" ry="13"/>
+      <circle fill="#231d3a" cx="-5.5" cy="-1" r="2.3"/><circle fill="#231d3a" cx="5.5" cy="-1" r="2.3"/>
+      <circle fill="#ff9ccf" cx="-9.5" cy="5.5" r="2.4"/><circle fill="#ff9ccf" cx="9.5" cy="5.5" r="2.4"/>
+      <path stroke="#231d3a" stroke-width="2.2" d="M-3.5 7c1.2 1.4 2.4 1.4 3.5 0 1.1 1.4 2.3 1.4 3.5 0"/>
+      <ellipse fill="#ff6b45" stroke="#231d3a" stroke-width="1.6" cx="0" cy="3.8" rx="1.9" ry="1.4"/></g>
   </g>
 </svg>

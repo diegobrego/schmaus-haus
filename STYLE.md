@@ -17,7 +17,7 @@ All the values below exist as CSS variables at the top of `index.html`. **Use th
 |---|---|---|---|
 | `--bg` | cream `#fbf5e9` | ink-night `#17142a` | page background (with the faint `--grid`) |
 | `--card` | white | `#241f3d` | cards, dialogs, inputs, the menu |
-| `--ink` | `#231d3a` | `#f6efe2` | text, mascot outlines |
+| `--ink` | `#231d3a` | `#f6efe2` | text |
 | `--muted` | `#6f6680` | `#a9a2bf` | secondary text, hints |
 | `--edge` / `--shadow` | `#231d3a` | `#4b4478` / `#0a0815` | chunky outlines / sticker shadow |
 | `--accent` | tomato `#ff6b45` | `#ff7a57` | main action, shopping tiles, first folder colour |
@@ -27,19 +27,22 @@ All the values below exist as CSS variables at the top of `index.html`. **Use th
 | `--berry` | `#ff9ccf` | same | the cookbook |
 | `--danger` | `#e23b4e` | `#ff6b7a` | overdue, delete |
 | `--soft` / `--soft-2` | light tomato / light periwinkle | dark versions | quiet highlight backgrounds |
+| `--m-ink` `--m-blue` `--m-white` `--m-pink` `--m-red` | the mascot's colours | same (fixed) | only the mascot |
+| `--m-halo` | none | `#ffffff` | the mascot's sticker outline in dark mode |
 | `--on-accent` | `#231d3a` | `#17142a` | text and doodles **on** tomato, periwinkle, lime and sun |
 
 Rules:
 - On a bright colour block (tomato, periwinkle, lime, sun) text and icons are always `--on-accent` (dark), never white.
 - Lime means "chosen / on / done" (and the Kochidee card). Don't use it for anything else.
-- Each page has its colour, used on its home card's icon blob: Einkaufsliste = tomato, Wochenplan = sun, Aufgaben = periwinkle, Kochbuch = berry, Geburtstage = berry, Kochidee = lime. A new page reuses one of these (pick the one least used next to it) rather than adding a new bright colour.
+- Each page has its colour, used on its home card's icon blob: Einkaufsliste = tomato, Wochenplan = sun, Aufgaben = periwinkle, Kochbuch = berry, Geburtstage = berry, Kochidee = lime. Each category has one too, on the blob in front of its heading: Kochen = tomato, Haushalt = periwinkle. A new page reuses one of these (pick the one least used next to it) rather than adding a new bright colour.
 - Use at most two bright colours next to each other; the cream/card background does the rest.
 
 ## 3. Typography
 
 - **Display** (`--display`, a rounded system face: `ui-rounded`, SF Pro Rounded, Nunito, Arial Rounded): all headings, card titles, big numbers, the menu labels. Weight 700–800.
 - **Body** (`--sans`, the phone's system font): running text, inputs, small print. Weight 400–600; buttons 600–700.
-- No web fonts: they cost loading time and send visitor data to third parties.
+- **Wordmark** (`--brand`, Bagel Fat One): only the "Schmaus Haus" title in the header. It's the one font we ship ourselves: `fonts/bagel-fat-one.woff2`, cut down to Latin letters (about 16 KB), loaded from our own site and cached by `sw.js`. Don't use it for headings or anything else.
+- No other web fonts, and never from a font service: they cost loading time and send visitor data to third parties.
 - Sizes: page greeting 1.75–2rem, page title 1.6–2rem, section heading 1.1rem, body 1rem, small text .85–.9rem, menu labels .75rem. Never below .68rem.
 - Section headings are sentence case with a coloured blob in front (`.section`), not shouty uppercase.
 
@@ -56,7 +59,8 @@ Rules:
 
 - Icons are simple **two-colour line doodles**: a 24×24 `viewBox`, `fill="none"`, `stroke="currentColor"`, round caps and joins, stroke width 2 (1.6 in the source is bumped to 2 by CSS). One colour is the line, the other is the block it sits on.
 - Add new icons next to the existing sets (`DOODLES`, `KIND_ICONS`, `NAV_ICONS`) and draw them the same way. No icon fonts, no image files, no copied artwork.
-- The mascot is our smiling pot (`MASCOT`). It appears in the header and on the sign-in, loading and home screens. Put it on new empty or welcome screens with `<span class="mascot hero"></span>`; don't redraw it.
+- The mascot is our pair of mice, head to head, with a little heart above (`MASCOT`): a periwinkle mouse and a white mouse leaning towards each other, berry ears and cheeks, tomato noses and heart. It keeps its light colours in both themes (the fixed `--m-*` variables, the only colours that don't change in dark mode); in dark mode a white sticker outline (`--m-halo`, `.m-halo`) goes round the whole thing. It appears in the header and on the sign-in, loading and home screens. Put it on new empty or welcome screens with `<span class="mascot hero"></span>`; don't redraw it.
+- The app icons (`icons/icon.svg`, `icons/icon-maskable.svg` and the PNGs made from them) show the same mice with the light colours written out. If the mascot changes, change both SVGs, render the PNGs again and bump `CACHE` in `sw.js`.
 - Emoji are not icons. Use a doodle where a picture stands for something.
 
 ## 6. Motion
@@ -76,9 +80,10 @@ Rules:
 
 Schmaus Haus is a website with pages, not a phone app with a fixed tab bar, so it can keep growing.
 
-- **Main menu** (`#tabs` in the header) is built from the `PAGES` list in the script. On wide screens (1280px and up) it's a row of pill links in the header; on phones and small windows the **Menü** button opens it as a drop-down with an icon, a name and a one-line description per page, plus the account and sign-out.
-- **Adding a page:** one line in `PAGES` (id, doodle icon, optional counter), the strings `nav<Id>` and `nav<Id>Desc` in both languages, a doodle in `NAV_ICONS`, a `view-<id>` section with its `#<id>` route, and a card on the home screen (`renderHome`) that sums up what matters right now.
-- **Start** (`#home`) is the front page: a greeting with the mascot and one card per page. It's where you land after signing in and when you tap the logo.
+- **Categories** (`CATEGORIES` in the script) group the pages: **Kochen** (Kochbuch, Wochenplan, Einkaufsliste) and **Haushalt** (Aufgaben, Geburtstage). Each has the strings `cat<Id>` and `cat<Id>Desc` and a colour. Categories only group; every page stays one tap away in the menu and on Start.
+- **Main menu** (`#tabs` in the header) is built from `PAGES` and `CATEGORIES`. On wide screens (1280px and up) it's a row of pill links in the header, with a dashed divider between categories; on phones and smaller windows the **Menü** button opens it as a drop-down with a small heading per category and an icon, a name and a one-line description per page, plus the account and sign-out.
+- **Adding a page:** one line in `PAGES` (id, doodle icon, category, optional counter), the strings `nav<Id>` and `nav<Id>Desc` in both languages, a doodle in `NAV_ICONS`, a `view-<id>` section with its `#<id>` route, and a function in `HOME_CARDS` that builds its card on Start and sums up what matters right now. If the page has dates (birthdays, appointments), add a source to `CAL_SOURCES` so they show in the calendar strip, with a dot colour `.cal-dot.k-<kind>`.
+- **Start** (`#home`) is the front page: a greeting with the mascot, the **calendar strip** for the next seven days (a dot per task, overdue ones in red on today; tap a day to see its tasks, its meals and to add a task for that day), then the home cards grouped under their category headings. It's where you land after signing in and when you tap the logo.
 - Page content is at most 760px wide and centred. Things pinned to the bottom (add bar, pick bar, toasts) float above the content with the same outline and shadow as cards.
 - Every screen has its own `#hash` address, so the browser's back button and bookmarks work.
 
@@ -90,4 +95,4 @@ Schmaus Haus is a website with pages, not a phone app with a fixed tab bar, so i
 - [ ] Doodle icon in the two-colour line style
 - [ ] Looks right in light and dark mode, on a phone (390px) and on a computer
 - [ ] Works with reduced motion
-- [ ] New page: entry in `PAGES` with name and description + home card
+- [ ] New page: entry in `PAGES` with category, name and description + a `HOME_CARDS` card (and a `CAL_SOURCES` entry if it has dates)

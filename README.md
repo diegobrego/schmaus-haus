@@ -3,6 +3,7 @@
 A small recipe book. Only people on your list can see or edit the recipes.
 
 - **index.html**: the whole cookbook.
+- **fonts/**: the font of the "Schmaus Haus" title (Bagel Fat One, free under the SIL Open Font License in `fonts/OFL.txt`). Upload it next to `index.html` too.
 - **manifest.webmanifest**, **sw.js** and **icons/**: make it installable as an app on your phone (see below). Upload them next to `index.html`.
 - **firestore.rules**: the guest list. It goes into the Firebase console, not onto your website. Once it has real emails in it, don't upload it to a public GitHub repository.
 
