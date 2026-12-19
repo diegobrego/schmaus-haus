@@ -121,7 +121,7 @@ Collection `recipes`, one document per recipe:
 | `category` | Soups |
 | `servings` | 4 |
 | `time` | 1 h |
-| `ingredients` | one per line |
+| `ingredients` | one per line; a line ending in `:` (e.g. `Gewürze (optional):`) starts a new named list |
 | `steps` | one per line |
 | `notes` | free text |
 | `createdBy`, `updatedBy` | name of whoever saved it |

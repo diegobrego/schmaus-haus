@@ -192,6 +192,17 @@
   .import-status { margin: .75rem 0 0; font-size: .9rem; font-weight: 600; color: var(--ink); }
   .import-status.bad { color: var(--danger); }
   .source { margin: .75rem 0 0; font-size: .9rem; }
+  /* Several ingredient lists ("Sauce", "Gewürze") in the form and on the recipe page */
+  .ing-groups { display: grid; gap: .75rem; }
+  .ing-group { display: grid; gap: .5rem; padding: .75rem; background: var(--soft-2); border: var(--stroke) solid var(--edge); border-radius: var(--radius); }
+  .ing-group .ing-head { display: flex; gap: .5rem; align-items: center; }
+  .ing-group .ing-head input { flex: 1; min-width: 0; font-weight: 700; }
+  .ing-group .ing-head button { flex: none; width: 44px; height: 44px; padding: 0; color: var(--danger); box-shadow: none; }
+  .ing-groups:not(.many) .ing-group { padding: 0; background: none; border: none; }
+  .ing-groups:not(.many) .ing-head { display: none; }
+  #ing-add { margin-top: .5rem; min-height: 44px; }
+  .recipe h4.section { margin: 1.1rem 0 .1rem; font-size: 1rem; }
+  .recipe h4.section::before { background: var(--berry); }
   .source a { color: var(--ink); font-weight: 700; text-decoration: underline 3px var(--berry); text-underline-offset: 3px; overflow-wrap: anywhere; }
   @media (max-width: 560px) {
     .row { grid-template-columns: 1fr 1fr; }
@@ -820,8 +831,10 @@
       <datalist id="categories"></datalist>
       <label for="f-url"><span data-i18n="recipeLink">Link zum Rezept</span> <span class="hint" data-i18n="optional">optional</span></label>
       <input id="f-url" name="url" type="text" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="2000" autocomplete="off" placeholder="https://…" data-i18n-placeholder="linkPlaceholder">
-      <label for="f-ingredients"><span data-i18n="ingredients">Ingredients</span> <span class="hint" data-i18n="onePerLine">one per line</span></label>
-      <textarea id="f-ingredients" name="ingredients" rows="8"></textarea>
+      <label id="ing-label"><span data-i18n="ingredients">Zutaten</span> <span class="hint" data-i18n="onePerLine">eine pro Zeile</span></label>
+      <textarea id="f-ingredients" name="ingredients" hidden></textarea>
+      <div id="ing-groups" class="ing-groups"></div>
+      <button type="button" id="ing-add" class="link" data-i18n="addGroup">+ Weitere Zutatenliste</button>
       <label for="f-steps"><span data-i18n="steps">Steps</span> <span class="hint" data-i18n="oneStepPerLine">one step per line</span></label>
       <textarea id="f-steps" name="steps" rows="10"></textarea>
       <label for="f-notes"><span data-i18n="notes">Notes</span> <span class="hint" data-i18n="optional">optional</span></label>
@@ -1080,6 +1093,8 @@
       badLink: "Das sieht nicht nach einem Link aus. Er sollte mit https:// anfangen.",
       replaceFields: "Die schon ausgefüllten Felder ersetzen?", source: "Quelle",
       importFab: "Scannen / Link", or: "oder", close: "Schließen",
+      addGroup: "+ Weitere Zutatenliste", groupName: "Name der Liste, z. B. Sauce oder Gewürze (optional)",
+      firstGroupName: "Name der Liste, z. B. Hauptgericht", removeGroup: "Liste entfernen", groupItems: (n) => `Zutaten: ${n}`,
       homeReroll: "🎲 Andere Idee", homeOff: "Noch nicht freigeschaltet",
       tabTodo: "✅ Aufgaben", todoPlaceholder: "Neue Aufgabe, z. B. Zahnarzttermin ausmachen",
       todoOff: "Die Aufgabenliste ist in der Datenbank noch nicht freigeschaltet. Füge die <code>todos</code>-Zeilen zu deinen Firestore-Regeln hinzu (siehe README) und lade neu.",
@@ -1176,6 +1191,8 @@
       badLink: "That doesn't look like a link. It should start with https://.",
       replaceFields: "Replace the fields you've already filled in?", source: "Source",
       importFab: "Scan / link", or: "or", close: "Close",
+      addGroup: "+ Another ingredient list", groupName: "List name, e.g. Sauce or Spices (optional)",
+      firstGroupName: "List name, e.g. Main dish", removeGroup: "Remove list", groupItems: (n) => `Ingredients: ${n}`,
       homeReroll: "🎲 Another idea", homeOff: "Not switched on yet",
       tabTodo: "✅ To-dos", todoPlaceholder: "New task, e.g. book the dentist",
       todoOff: "The to-do list isn't switched on in the database yet. Add the <code>todos</code> lines to your Firestore rules (see README), then reload.",
@@ -1266,6 +1283,20 @@
   const lines = (text) => (text || "").split("\n")
     .map((l) => l.replace(/^\s*([-*•]|\d+[.)])\s+/, "").trim())
     .filter(Boolean);
+
+  // Ingredients can come in several named lists ("Sauce", "Gewürze (optional)"). They are stored in the one
+  // ingredients text, so older recipes keep working: a line ending in ":" starts a new list.
+  const isGroupHead = (l) => /:\s*$/.test(l) && !/^[\d½¼¾⅓⅔⅛]/.test(l) && l.length <= 60;
+  function ingredientGroups(text) {
+    const groups = [{ name: "", items: [] }];
+    for (const l of lines(text)) {
+      if (isGroupHead(l)) groups.push({ name: l.replace(/\s*:\s*$/, ""), items: [] });
+      else groups[groups.length - 1].items.push(l);
+    }
+    return groups.filter((g) => g.items.length);
+  }
+  // Just the ingredients, without the list names (for the shopping list and the meal plan).
+  const ingredientItems = (text) => lines(text).filter((l) => !isGroupHead(l));
 
   const byTitle = (a, b) => (a.title || "").localeCompare(b.title || "", undefined, { sensitivity: "base" });
 
@@ -1679,7 +1710,8 @@
     const r = recipes.find((x) => x.id === openId);
     if (!r) return;
     const facts = [r.category, r.servings && t("serving", r.servings), r.time].filter(Boolean);
-    const ingredients = lines(r.ingredients);
+    const ingredients = ingredientItems(r.ingredients);
+    const groups = ingredientGroups(r.ingredients);
     const steps = lines(r.steps);
     const notes = (r.notes || "").trim();
     const link = normUrl(r.url);
@@ -1694,7 +1726,8 @@
       link && el("p", { className: "source" }, t("source") + ": ",
         el("a", { href: link, target: "_blank", rel: "noopener noreferrer", textContent: new URL(link).hostname.replace(/^www\./, "") + " ↗" })),
       ingredients.length && el("h3", { textContent: t("ingredients") }),
-      ingredients.length && el("ul", {}, ...ingredients.map((t) => el("li", { textContent: t }))),
+      ...groups.flatMap((g) => [g.name && el("h4", { className: "section", textContent: g.name }),
+        el("ul", {}, ...g.items.map((t) => el("li", { textContent: t })))]),
       ingredients.length && el("button", { className: "primary shop", textContent: t("addToList"),
         onclick: () => go("#shop/" + r.id) }),
       steps.length && el("h3", { textContent: t("steps") }),
@@ -1731,10 +1764,52 @@
 
   // ---------- add / edit ----------
 
+  // The ingredients editor: one box per list, each with an optional name. It writes everything
+  // back into the hidden ingredients field, which is what gets saved.
+  function renderIngGroups() {
+    const groups = ingredientGroups(form.elements.ingredients.value);
+    if (!groups.length) groups.push({ name: "", items: [] });
+    $("ing-groups").replaceChildren(...groups.map(ingGroupBox));
+    markIngGroups();
+  }
+  function ingGroupBox(g) {
+    const box = el("div", { className: "ing-group" },
+      el("div", { className: "ing-head" },
+        el("input", { className: "ing-name", value: g.name, maxLength: 60, autocomplete: "off", oninput: syncIngredients }),
+        el("button", { type: "button", textContent: "✕", ariaLabel: t("removeGroup"), title: t("removeGroup"),
+          onclick: () => { box.remove(); markIngGroups(); syncIngredients(); } })),
+      el("textarea", { className: "ing-items", rows: Math.max(4, g.items.length + 1), value: g.items.join("\n"), oninput: syncIngredients }));
+    return box;
+  }
+  function markIngGroups() {
+    const boxes = [...$("ing-groups").children];
+    $("ing-groups").classList.toggle("many", boxes.length > 1);
+    boxes.forEach((b, i) => {
+      b.querySelector(".ing-name").placeholder = t(i ? "groupName" : "firstGroupName");
+      b.querySelector(".ing-name").ariaLabel = b.querySelector(".ing-name").placeholder;
+      b.querySelector(".ing-items").setAttribute("aria-labelledby", "ing-label");
+    });
+  }
+  function syncIngredients() {
+    form.elements.ingredients.value = [...$("ing-groups").children].map((b) => {
+      const name = b.querySelector(".ing-name").value.trim().replace(/:+$/, "");
+      const items = lines(b.querySelector(".ing-items").value);
+      return items.length ? [name && name + ":", ...items].filter(Boolean).join("\n") : "";
+    }).filter(Boolean).join("\n");
+  }
+  $("ing-add").onclick = () => {
+    syncIngredients();
+    const box = ingGroupBox({ name: "", items: [] });
+    $("ing-groups").append(box);
+    markIngGroups();
+    box.querySelector(".ing-name").focus();
+  };
+
   function openForm(id = null) {
     editingId = id;
     const r = (id && recipes.find((x) => x.id === id)) || {};
     for (const f of FIELDS) form.elements[f].value = r[f] ?? "";
+    renderIngGroups();
     $("form-title").textContent = id ? t("editRecipe") : t("newRecipe");
     show("form");
     $("f-title").focus();
@@ -1750,6 +1825,7 @@
   form.onsubmit = async (e) => {
     e.preventDefault();
     const user = auth.currentUser;
+    syncIngredients();
     const data = Object.fromEntries(FIELDS.map((f) => [f, form.elements[f].value.trim()]));
     if (!data.title) return;
     if (data.url) {
@@ -1832,6 +1908,7 @@
     const typed = keys.some((k) => k !== "url" && form.elements[k].value.trim() && form.elements[k].value.trim() !== found[k]);
     if (typed && !confirm(t("replaceFields"))) return false;
     for (const k of keys) form.elements[k].value = found[k];
+    renderIngGroups();
     return true;
   }
 
@@ -1908,8 +1985,22 @@
   const AMOUNT = /^(ca\.?\s*)?([\d½¼¾⅓⅔⅛]|ein(e|en)?\s|etwas\s|prise\s|n?\.?\s?b\.?\s)/i;
   const UNIT = /\b(\d+\s?)(g|kg|mg|ml|l|cl|dl|el|tl|msp|stk|stück|pck|päckchen|packung|bund|dose|dosen|becher|prise|zehe|zehen|scheibe|scheiben|tasse|cup|cups|tbsp|tsp|oz|lb)\b/i;
 
+  // Scanned and imported lines lose the bullet marks the text recognition reads as "#", "®" or "*",
+  // a "%" in front of a unit is a "½", and doubled units ("½ TL TL", "TLTL") become one.
+  const cleanLine = (l) => l.replace(/\s+/g, " ").trim()
+    .replace(/(^|\s)%\s?(?=(EL|TL|Msp|Tasse|Becher|Bund|Dose|Liter|l|kg|g)\b)/, "$1½ ")   // "½" is often read as "%"
+    .replace(/^[^\p{L}\p{N}½¼¾⅓⅔⅛(„"]+/u, "")
+    .replace(/\b(EL|TL|g|kg|ml|cl|l|Msp|Prise|Stk)\s?\1\b/gi, "$1");
+  // "GEWÜRZE:" or "Für die Sauce:" between the ingredients starts a new list.
+  const caps = (l) => /^[\p{Lu}\s&/()-]{3,40}:?$/u.test(l) && /\p{Lu}{3}/u.test(l);
+  const groupName = (l) => {
+    const name = l.replace(/[:.]+$/, "").trim();
+    return caps(l) ? name.charAt(0) + name.slice(1).toLocaleLowerCase("de") : name;
+  };
+  const AMOUNT_WORD = /^(ca\.?|etwas|eine?n?|prise|n\.?\s?b\.?|nach|optional|frisch)/i;
+
   function parseScan(text) {
-    const raw = text.split("\n").map((l) => l.replace(/\s+/g, " ").trim());
+    const raw = text.split("\n").map(cleanLine);
     const out = { title: "", servings: "", time: "", ingredients: [], steps: [], notes: [] };
     let section = null;
     for (const line of raw) {
@@ -1925,6 +2016,13 @@
       if (STEP_HEAD.test(line)) { section = "steps"; continue; }
       if (NOTE_HEAD.test(line)) { section = "notes"; continue; }
       if (!out.title && !section) { out.title = line.replace(/[.:]+$/, ""); continue; }
+      if (section === "ingredients" && (caps(line) || isGroupHead(line))) { out.ingredients.push(groupName(line) + ":"); continue; }
+      // A line that starts in lower case after a long one is the rest of that ingredient ("gut bedeckt ist").
+      const prev = out.ingredients[out.ingredients.length - 1];
+      if (section === "ingredients" && prev && !isGroupHead(prev) && prev.length > 30 && /^\p{Ll}/u.test(line) && !AMOUNT_WORD.test(line)) {
+        out.ingredients[out.ingredients.length - 1] = prev + " " + line;
+        continue;
+      }
       if (section) out[section].push(line);
       else if (AMOUNT.test(line) || UNIT.test(line) || line.length < 30) out.ingredients.push(line);
       else { section = "steps"; out.steps.push(line); }
@@ -2000,6 +2098,27 @@
     return findRecipe(node["@graph"]) || findRecipe(node.mainEntity);
   }
 
+  // Many recipe blogs (WP Recipe Maker, Tasty Recipes) split the ingredients into named lists on the page,
+  // which the hidden recipe data flattens. Read those lists from the page when there are several.
+  function pageGroups(page) {
+    const boxes = [...page.querySelectorAll(".wprm-recipe-ingredient-group, .tasty-recipes-ingredients-body h4")];
+    if (boxes.length < 2) return "";
+    if (boxes[0].tagName === "H4") {
+      // Tasty Recipes: <h4>Sauce</h4><ul>…</ul>
+      const out = [];
+      for (const node of page.querySelector(".tasty-recipes-ingredients-body").children) {
+        if (node.tagName === "H4") out.push(groupName(plain(node.textContent)) + ":");
+        else out.push(...[...node.querySelectorAll("li")].map((li) => cleanLine(plain(li.textContent))));
+      }
+      return out.filter(Boolean).join("\n");
+    }
+    return boxes.map((b) => {
+      const name = plain(b.querySelector(".wprm-recipe-group-name")?.textContent);
+      const items = [...b.querySelectorAll(".wprm-recipe-ingredient")].map((li) => cleanLine(plain(li.textContent))).filter(Boolean);
+      return [name && groupName(name) + ":", ...items].filter(Boolean).join("\n");
+    }).filter(Boolean).join("\n");
+  }
+
   function parsePage(html) {
     const page = new DOMParser().parseFromString(html, "text/html");
     let r = null;
@@ -2014,7 +2133,7 @@
         servings: (yieldText.match(/\d+/) || [yieldText])[0],
         time: isoTime(r.totalTime || r.cookTime || r.prepTime),
         category: plain(r.recipeCategory),
-        ingredients: [].concat(r.recipeIngredient || r.ingredients || []).map(plain).filter(Boolean).join("\n"),
+        ingredients: pageGroups(page) || [].concat(r.recipeIngredient || r.ingredients || []).map(plain).filter(Boolean).join("\n"),
         steps: stepsOf(r.recipeInstructions).join("\n"),
       };
     }
@@ -2458,12 +2577,13 @@
   function pickLines() {
     if (pickMode === "recipe") {
       const r = recipes.find((x) => x.id === pickId);
-      return r && lines(r.ingredients).map((line, i) => ({ key: String(i), line, recipe: r }));
+      return r && ingredientGroups(r.ingredients).flatMap((g, gi) =>
+        g.items.map((line, i) => ({ key: `${gi}#${i}`, line, recipe: r, group: g.name })));
     }
     const today = dayKey(new Date());
     return weekEntries(pickId).filter((e) => e.date >= today).flatMap((e) => {
       const r = recipeOf(e);
-      return r ? lines(r.ingredients).map((line, i) => ({ key: `${e.id}#${i}`, line, recipe: r, entry: e })) : [];
+      return r ? ingredientItems(r.ingredients).map((line, i) => ({ key: `${e.id}#${i}`, line, recipe: r, entry: e })) : [];
     });
   }
 
@@ -2495,6 +2615,10 @@
       if (week && x.entry.id !== group) {
         group = x.entry.id;
         rows.push(el("li", { className: "pick-group", textContent: `${dayName(parseDay(x.entry.date))} · ${x.recipe.title}` }));
+      }
+      if (!week && x.group !== group) {
+        group = x.group;
+        if (group) rows.push(el("li", { className: "pick-group", textContent: group }));
       }
       const item = parseItem(x.line);
       const there = itemByKey(item.name);
@@ -2610,7 +2734,7 @@
     const text = recipe?.ingredients || "";
     if (!bulkCache.has(text)) {
       const found = new Set();
-      for (const line of lines(text)) {
+      for (const line of ingredientItems(text)) {
         const low = line.toLowerCase();
         const words = low.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
         for (const b of BULK) if (hasWord(low, words, b.words) && !hasWord(low, words, b.not)) found.add(b.name);
@@ -2667,7 +2791,7 @@
         ...slots.map((s) => slotRow(key, s, byId.get(`${key}_${s}`), slots.length > 1)));
     }));
     $("plan-shop").disabled = planOff ||
-      !weekEntries(planWeek).some((e) => e.date >= today && lines(recipeOf(e)?.ingredients).length);
+      !weekEntries(planWeek).some((e) => e.date >= today && ingredientItems(recipeOf(e)?.ingredients).length);
     renderLeftovers(today);
   }
 
