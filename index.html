@@ -2397,12 +2397,15 @@
   function renderTagFilter(known) {
     const box = $("tag-filter");
     box.hidden = !known.length;
-    box.replaceChildren(...known.map((tag) => {
+    const chips = known.map((tag) => {
       const k = tagKey(tag);
       return el("button", { type: "button", className: "chip", textContent: tag, ariaPressed: String(tagFilter.has(k)),
         onclick: () => { tagFilter.has(k) ? tagFilter.delete(k) : tagFilter.add(k); renderList(); } });
-    }), tagFilter.size > 0 && el("button", { type: "button", className: "link clear", textContent: t("clearTags"),
+    });
+    // "Filter aus" only while a tag is picked. (replaceChildren would write a bare `false` as text.)
+    if (tagFilter.size) chips.push(el("button", { type: "button", className: "link clear", textContent: t("clearTags"),
       onclick: () => { tagFilter.clear(); renderList(); } }));
+    box.replaceChildren(...chips);
   }
   function showTag(tag) {
     tagFilter = new Set([tagKey(tag)]);
