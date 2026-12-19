@@ -215,4 +215,4 @@ Collection `birthdays`, one document per person:
 | `note` | free text, e.g. a gift idea |
 | `createdBy`, `createdAt`, `updatedBy`, `updatedAt` | who added or changed it, and when |
 
-The page sorts everyone by the next time their birthday comes round. A birthday on 29 February shows up on 28 February in other years.
+The page sorts everyone by the next time their birthday comes round. The **⬇ CSV** button downloads `geburtstage.csv` as `Name;Day;Month;Year` (semicolons, UTF-8, year empty when unknown) for other tools. A birthday on 29 February shows up on 28 February in other years.

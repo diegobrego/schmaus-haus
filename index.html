@@ -989,6 +989,7 @@
 
   <section id="view-bday" hidden>
     <div class="toolbar bday-tools">
+      <button type="button" id="bday-csv" data-i18n-aria="bdayCsvLong" title="CSV exportieren" hidden>⬇ CSV</button>
       <button type="button" id="bday-new" class="primary" data-i18n="bdayNew">+ Geburtstag eintragen</button>
     </div>
     <p id="bday-off" class="center" hidden data-i18n-html="bdayOff"></p>
@@ -1195,7 +1196,7 @@
       navBdayDesc: "Wer wann Geburtstag hat",
       homeBday: "Geburtstage", homeBdaySoon: "demnächst", homeBdayEmpty: "Noch keine Geburtstage eingetragen.",
       homeBdayNext: (x) => `Als Nächstes: ${x}`,
-      bdayNew: "+ Geburtstag eintragen", bdayAdd: "Neuer Geburtstag", bdayEdit: "Geburtstag",
+      bdayNew: "+ Geburtstag eintragen", bdayCsvLong: "Als CSV exportieren (Name;Day;Month;Year)", bdayAdd: "Neuer Geburtstag", bdayEdit: "Geburtstag",
       bdayName: "Wer?", bdayNamePlaceholder: "z. B. Oma Hilde", bdayDay: "Tag", bdayMonth: "Monat", bdayYear: "Jahr",
       bdayNotePlaceholder: "Geschenkidee, Lieblingskuchen…",
       bdayEmpty: "Noch keine Geburtstage. Trag den ersten ein, dann vergessen wir keinen mehr! 🎂",
@@ -1310,7 +1311,7 @@
       navBdayDesc: "Whose birthday is when",
       homeBday: "Birthdays", homeBdaySoon: "coming up", homeBdayEmpty: "No birthdays added yet.",
       homeBdayNext: (x) => `Next up: ${x}`,
-      bdayNew: "+ Add a birthday", bdayAdd: "New birthday", bdayEdit: "Birthday",
+      bdayNew: "+ Add a birthday", bdayCsvLong: "Export as CSV (Name;Day;Month;Year)", bdayAdd: "New birthday", bdayEdit: "Birthday",
       bdayName: "Who?", bdayNamePlaceholder: "e.g. Grandma Hilde", bdayDay: "Day", bdayMonth: "Month", bdayYear: "Year",
       bdayNotePlaceholder: "Gift idea, favourite cake…",
       bdayEmpty: "No birthdays yet. Add the first one and we'll never forget one again! 🎂",
@@ -3532,6 +3533,8 @@
 
     $("bday-off").hidden = !bdayOff;
     $("bday-empty").hidden = bdayOff || coming.length > 0;
+    $("bday-csv").hidden = !coming.length;
+    $("bday-csv").title = t("bdayCsvLong");
     const groups = { today: [], soon: [], later: [] };
     for (const b of coming) groups[b.days === 0 ? "today" : b.days <= 30 ? "soon" : "later"].push(b);
     const names = t("bdayGroups");
@@ -3631,6 +3634,21 @@
     } catch (err) {
       showError(err);
     }
+  };
+
+  // Export for other tools: "Name;Day;Month;Year", one line per person, sorted through the year.
+  // The year stays empty when we don't know it. UTF-8 with a BOM so Excel on Windows reads the umlauts.
+  $("bday-csv").onclick = () => {
+    const cell = (v) => { const x = String(v ?? ""); return /[;"\r\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
+    const rows = bdays.filter((b) => b.month && b.day)
+      .sort((a, b) => a.month - b.month || a.day - b.day || (a.name || "").localeCompare(b.name || "", "de"))
+      .map((b) => [b.name, b.day, b.month, b.year || ""].map(cell).join(";"));
+    const file = new Blob(["\ufeff" + ["Name;Day;Month;Year", ...rows].join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+    const link = el("a", { href: URL.createObjectURL(file), download: "geburtstage.csv" });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
 
   // Ages and "in n days" change at midnight.
