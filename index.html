@@ -1165,6 +1165,7 @@
     <p id="fb-off" class="center" hidden data-i18n-html="fbOff"></p>
     <div id="fb-empty" class="center" hidden><span class="mascot hero"></span><p data-i18n="fbEmpty"></p></div>
     <div id="fb-groups"></div>
+    <button type="button" id="fb-copy" class="wide" data-i18n="fbCopy" hidden>📋 Offene Punkte kopieren</button>
     <p class="hint-line" id="fb-hint" data-i18n="fbHint" hidden></p>
   </section>
 </main>
@@ -1450,6 +1451,9 @@
       fbDoneBy: (by) => by ? `erledigt von ${by}` : "erledigt",
       fbOff: "Das Feedback ist in der Datenbank noch nicht freigeschaltet. Füge die <code>feedback</code>-Zeilen zu deinen Firestore-Regeln hinzu (siehe README) und lade neu.",
       confirmDeleteFb: (x) => `„${x}“ löschen?`,
+      fbCopy: "📋 Offene Punkte kopieren", fbCopyHead: (n) => `Schmaus Haus – offene Punkte (${n})`,
+      fbCopied: (n) => `Kopiert! ${n} ${n === 1 ? "offener Punkt" : "offene Punkte"} 📋`,
+      fbCopyFailed: "Kopieren hat nicht geklappt. Versuch es noch einmal.",
       notifyBtn: "🔔 Benachrichtigungen", notifyTitle: "Benachrichtigungen",
       notifyIntro: "Schmaus Haus kann dir aufs Handy schreiben, auch wenn die App zu ist. Alles ist aus, bis du es hier einschaltest, und gilt nur für dieses Gerät.",
       notifyDevice: "Auf diesem Gerät", notifyDeviceOff: "Aus. Du bekommst keine Benachrichtigungen.",
@@ -1608,6 +1612,9 @@
       fbDoneBy: (by) => by ? `done by ${by}` : "done",
       fbOff: "Feedback isn't switched on in the database yet. Add the <code>feedback</code> lines to your Firestore rules (see README), then reload.",
       confirmDeleteFb: (x) => `Delete "${x}"?`,
+      fbCopy: "📋 Copy open items", fbCopyHead: (n) => `Schmaus Haus – open items (${n})`,
+      fbCopied: (n) => `Copied! ${n} open ${n === 1 ? "item" : "items"} 📋`,
+      fbCopyFailed: "Copying didn't work. Please try again.",
       notifyBtn: "🔔 Notifications", notifyTitle: "Notifications",
       notifyIntro: "Schmaus Haus can message your phone, even when the app is closed. Everything is off until you switch it on here, and it only applies to this device.",
       notifyDevice: "On this device", notifyDeviceOff: "Off. You won't get any notifications.",
@@ -4243,7 +4250,7 @@
     const done = feedback.filter((f) => f.done).sort((a, b) => millis(b.doneAt) - millis(a.doneAt));
     $("fb-off").hidden = !fbOff;
     $("fb-empty").hidden = fbOff || feedback.length > 0;
-    $("fb-hint").hidden = !open.length;
+    $("fb-hint").hidden = $("fb-copy").hidden = !open.length;
     const names = t("fbGroups");
     $("fb-groups").replaceChildren(...[
       !open.length && done.length > 0 && el("p", { className: "center", textContent: t("fbAllDone") }),
@@ -4276,6 +4283,32 @@
       showError(err);
     }
   }
+
+  // All open items as plain text, oldest first, to paste into a chat:
+  // "1. [Wunsch] Title", the text indented below, then "– Anna, 19.12.2026".
+  $("fb-copy").onclick = async () => {
+    const open = feedback.filter((f) => !f.done).sort((a, b) => newestFirst(b, a));
+    if (!open.length) return;
+    const text = [t("fbCopyHead", open.length), ...open.map((f, i) => {
+      const kind = FB_KINDS.includes(f.kind) ? `[${t("fbKinds")[f.kind]}] ` : "";
+      const when = f.createdAt?.toDate?.();
+      return [`${i + 1}. ${kind}${f.title}`,
+        ...(f.text ? f.text.split("\n").map((l) => "   " + l) : []),
+        "   – " + [firstName(f.createdBy), when && fmtDate(when)].filter(Boolean).join(", ")].join("\n");
+    })].join("\n\n") + "\n";
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Older browsers, or no permission: copy through a hidden text box.
+      const box = el("textarea", { value: text, readOnly: true, style: "position: fixed; opacity: 0;" });
+      document.body.append(box);
+      box.select();
+      const ok = document.execCommand("copy");
+      box.remove();
+      if (!ok) return toast(t("fbCopyFailed"));
+    }
+    toast(t("fbCopied", open.length));
+  };
 
   // ---------- one wish (dialog, for adding and editing) ----------
 
