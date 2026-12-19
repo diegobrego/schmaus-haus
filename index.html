@@ -531,6 +531,46 @@
   .chips button:hover, .todo-filter button:hover { box-shadow: 2px 2px 0 var(--shadow); }
   .todo-filter button[aria-pressed="true"] { background: var(--lime); color: var(--on-accent); border-color: var(--edge); box-shadow: 2px 2px 0 var(--shadow); }
 
+  /* Recipe tags: little pills on the folder cards, chips on the recipe page, a filter row in the cookbook
+     and an editor in the form. Chosen tags light up lime. */
+  .list .card-main { display: flex; flex-direction: column; gap: .35rem; min-width: 0; }
+  .tags { display: flex; flex-wrap: wrap; gap: .25rem; }
+  .tag {
+    padding: .05rem .5rem; border: var(--stroke) solid var(--edge); border-radius: var(--pill);
+    background: var(--soft-2); color: var(--ink); font: 600 .75rem/1.4 var(--sans);
+  }
+  .tag.on { background: var(--lime); color: var(--on-accent); }
+  .tag-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .5rem 0 .25rem; }
+  .tag-filter .chip, .tag-row .chip, .tag-ideas button {
+    min-height: 36px; padding: .2rem .8rem; border-radius: var(--pill); border-width: var(--stroke);
+    box-shadow: none; font-size: .9rem; font-weight: 600;
+  }
+  .tag-filter .chip:hover, .tag-row .chip:hover, .tag-ideas button:hover { box-shadow: 2px 2px 0 var(--shadow); }
+  .tag-filter .chip[aria-pressed="true"] { background: var(--lime); color: var(--on-accent); border-color: var(--edge); box-shadow: 2px 2px 0 var(--shadow); }
+  .tag-filter .clear { min-height: 36px; padding: .2rem .5rem; font-size: .9rem; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
+  .tag-row .chip { background: var(--soft); color: var(--ink); }
+  .tag-field {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding: .35rem .5rem;
+    background: var(--card); border: var(--stroke) solid var(--edge); border-radius: var(--radius-s);
+  }
+  .tag-field:focus-within { outline: 3px solid var(--accent-2); outline-offset: 1px; }
+  .tag-list { display: contents; }
+  .tag-field input { flex: 1; min-width: 10rem; border: none; outline: none; padding: .35rem .25rem; background: none; }
+  .tag-field input:focus { outline: none; }
+  .tag-field .chip {
+    display: inline-flex; align-items: center; gap: .15rem; padding: .1rem .1rem .1rem .7rem;
+    border: var(--stroke) solid var(--edge); border-radius: var(--pill); font-weight: 700; font-size: .9rem;
+    background: var(--lime); color: var(--on-accent);
+  }
+  .tag-field .chip .x {
+    width: 32px; height: 32px; padding: 0; border: none; border-radius: 50%; background: none; box-shadow: none;
+    color: var(--on-accent); font-size: .8rem;
+  }
+  .tag-field .chip .x:hover { background: var(--card); transform: none; box-shadow: none; }
+  .tag-ideas { align-items: center; }
+  .tag-ideas .hint { font-size: .85rem; color: var(--muted); }
+
   /* To-dos */
   .todo {
     border: var(--stroke) solid var(--edge); border-left: 10px solid var(--accent-2); border-radius: var(--radius);
@@ -774,6 +814,7 @@
       <input type="search" id="search" placeholder="Search recipes" aria-label="Search recipes" data-i18n-placeholder="searchRecipes">
       <button id="new" class="primary" data-i18n="newRecipe">New recipe</button>
     </div>
+    <div id="tag-filter" class="tag-filter" role="group" aria-label="Nach Tags filtern" data-i18n-aria="filterTags" hidden></div>
     <div id="groups"></div>
     <p id="empty" class="center" hidden></p>
   </section>
@@ -829,6 +870,13 @@
       <label for="f-category"><span data-i18n="category">Category</span> <span class="hint" data-i18n="categoryHint">e.g. Soups, Baking, Mains</span></label>
       <input id="f-category" name="category" list="categories" autocomplete="off">
       <datalist id="categories"></datalist>
+      <label for="f-tag"><span data-i18n="tags">Tags</span> <span class="hint" data-i18n="tagsHint">z. B. Pasta, Kuchen, Sandwich</span></label>
+      <div class="tag-field">
+        <span id="f-tags" class="tag-list"></span>
+        <input id="f-tag" list="tag-options" autocomplete="off" maxlength="30" enterkeyhint="done" data-i18n-placeholder="tagPlaceholder">
+      </div>
+      <datalist id="tag-options"></datalist>
+      <div id="tag-ideas" class="chips tag-ideas"></div>
       <label for="f-url"><span data-i18n="recipeLink">Link zum Rezept</span> <span class="hint" data-i18n="optional">optional</span></label>
       <input id="f-url" name="url" type="text" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="2000" autocomplete="off" placeholder="https://…" data-i18n-placeholder="linkPlaceholder">
       <label id="ing-label"><span data-i18n="ingredients">Zutaten</span> <span class="hint" data-i18n="onePerLine">eine pro Zeile</span></label>
@@ -1029,6 +1077,10 @@
       allRecipes: "← Alle Rezepte", edit: "Bearbeiten", delete: "Löschen", backToRecipe: "← Zurück zum Rezept",
       pickHint: "Tippe alles an, was du kaufen musst.", name: "Name", serves: "Portionen", time: "Zeit",
       category: "Kategorie", categoryHint: "z. B. Suppen, Backen, Hauptgerichte", ingredients: "Zutaten",
+      tags: "Tags", tagsHint: "z. B. Pasta, Kuchen, Sandwich", tagPlaceholder: "Neuer Tag + Enter",
+      tagIdeas: "Vorschläge:", removeTag: (x) => `Tag „${x}“ entfernen`, filterTags: "Nach Tags filtern",
+      clearTags: "✕ Filter aus", noTagMatches: "Kein Rezept hat alle diese Tags. Nimm einen Tag raus!",
+      showTag: (x) => `Alle Rezepte mit „${x}“ zeigen`,
       onePerLine: "eine pro Zeile", steps: "Zubereitung", oneStepPerLine: "ein Schritt pro Zeile", notes: "Notizen",
       optional: "optional", cancel: "Abbrechen", saveRecipe: "Rezept speichern", saving: "Speichert…",
       tapToAdd: "Tippen zum Hinzufügen", addPlaceholder: "Artikel hinzufügen, z. B. 2 l Milch", add: "Hinzufügen",
@@ -1127,6 +1179,10 @@
       allRecipes: "← All recipes", edit: "Edit", delete: "Delete", backToRecipe: "← Back to recipe",
       pickHint: "Tap everything you need to buy.", name: "Name", serves: "Serves", time: "Time",
       category: "Category", categoryHint: "e.g. Soups, Baking, Mains", ingredients: "Ingredients",
+      tags: "Tags", tagsHint: "e.g. Pasta, Kuchen, Sandwich", tagPlaceholder: "New tag + Enter",
+      tagIdeas: "Ideas:", removeTag: (x) => `Remove tag "${x}"`, filterTags: "Filter by tags",
+      clearTags: "✕ Clear filter", noTagMatches: "No recipe has all of these tags. Drop one!",
+      showTag: (x) => `Show all recipes tagged "${x}"`,
       onePerLine: "one per line", steps: "Steps", oneStepPerLine: "one step per line", notes: "Notes",
       optional: "optional", cancel: "Cancel", saveRecipe: "Save recipe", saving: "Saving…",
       tapToAdd: "Tap to add", addPlaceholder: "Add an item, e.g. 2 l Milch", add: "Add",
@@ -1228,6 +1284,7 @@
   // Fills in every element marked with data-i18n (text), data-i18n-html (our own markup) or data-i18n-placeholder.
   for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
   for (const node of document.querySelectorAll("[data-i18n-html]")) node.innerHTML = t(node.dataset.i18nHtml);
+  for (const node of document.querySelectorAll("[data-i18n-aria]")) node.ariaLabel = t(node.dataset.i18nAria);
   for (const node of document.querySelectorAll("[data-i18n-placeholder]")) {
     node.placeholder = t(node.dataset.i18nPlaceholder);
     if (node.hasAttribute("aria-label")) node.ariaLabel = node.placeholder;
@@ -1247,6 +1304,8 @@
   let todoOff = false;    // true while the database rules don't allow the to-do list yet
   let stopListening = [];
   let loaded = false;
+  let tagFilter = new Set();  // cookbook filter: lower-case tag keys
+  let formTags = [];         // the tags in the recipe form
   let openId = null;     // recipe shown in the recipe view
   let editingId = null;  // recipe in the form; null while adding a new one
   let current = "loading";
@@ -1297,6 +1356,29 @@
   }
   // Just the ingredients, without the list names (for the shopping list and the meal plan).
   const ingredientItems = (text) => lines(text).filter((l) => !isGroupHead(l));
+
+  // ---------- tags ("Pasta", "Kuchen", "Sandwich") ----------
+  // Stored as a list of words on the recipe; older recipes simply have none.
+  // Tags are compared without caring about upper and lower case.
+  const tagKey = (x) => x.toLocaleLowerCase("de");
+  const cleanTag = (x) => {
+    const v = String(x || "").replace(/^#+/, "").replace(/\s+/g, " ").trim().slice(0, 30);
+    return v.charAt(0).toLocaleUpperCase("de") + v.slice(1);
+  };
+  const tagsOf = (r) => (Array.isArray(r?.tags) ? r.tags.map(cleanTag).filter(Boolean) : []);
+  // Ideas offered in the form until you have tags of your own. German, like the catalog.
+  const TAG_IDEAS = ["Pasta", "Kuchen", "Sandwich", "Suppe", "Salat", "Auflauf", "Pizza", "Brot", "Frühstück", "Dessert", "Vegetarisch", "Schnell"];
+  // Every tag in use, most used first, each written the way it was used most.
+  function allTags() {
+    const seen = new Map();
+    for (const r of recipes) for (const tag of tagsOf(r)) {
+      const k = tagKey(tag);
+      const e = seen.get(k) || { tag, n: 0 };
+      e.n++;
+      seen.set(k, e);
+    }
+    return [...seen.values()].sort((a, b) => b.n - a.n || a.tag.localeCompare(b.tag, "de")).map((e) => e.tag);
+  }
 
   const byTitle = (a, b) => (a.title || "").localeCompare(b.title || "", undefined, { sensitivity: "base" });
 
@@ -1657,8 +1739,15 @@
   function renderList() {
     renderHome();
     const query = $("search").value.trim().toLowerCase();
-    const matches = recipes.filter((r) => !query ||
-      [r.title, r.category, r.ingredients, r.notes].some((f) => (f || "").toLowerCase().includes(query)));
+    const known = allTags();
+    // A tag that no recipe has any more drops out of the filter.
+    for (const k of tagFilter) if (!known.some((x) => tagKey(x) === k)) tagFilter.delete(k);
+    const matches = recipes.filter((r) => {
+      const keys = tagsOf(r).map(tagKey);
+      return [...tagFilter].every((k) => keys.includes(k)) && (!query ||
+        [r.title, r.category, r.ingredients, r.notes, ...tagsOf(r)].some((f) => (f || "").toLowerCase().includes(query)));
+    });
+    renderTagFilter(known);
 
     const groups = new Map();
     for (const r of matches) {
@@ -1681,8 +1770,11 @@
         el("ul", { className: "list" }, ...groups.get(name).map((r) =>
           el("li", {},
             el("button", { onclick: () => openRecipe(r.id) },
-              el("span", { className: "title" },
-                r.favourite && el("span", { className: "heart", textContent: "♥", ariaLabel: t("favourite") }), r.title),
+              el("span", { className: "card-main" },
+                el("span", { className: "title" },
+                  r.favourite && el("span", { className: "heart", textContent: "♥", ariaLabel: t("favourite") }), r.title),
+                tagsOf(r).length > 0 && el("span", { className: "tags" }, ...tagsOf(r).map((tag) =>
+                  el("span", { className: "tag" + (tagFilter.has(tagKey(tag)) ? " on" : ""), textContent: tag })))),
               el("span", { className: "meta", textContent: [r.time, r.servings && t("servingShort", r.servings)].filter(Boolean).join(" · ") })
             )
           )
@@ -1691,9 +1783,8 @@
     ));
 
     $("empty").hidden = matches.length > 0;
-    $("empty").textContent = recipes.length
-      ? t("nothingMatches", $("search").value.trim())
-      : t("noRecipes");
+    $("empty").textContent = !recipes.length ? t("noRecipes")
+      : query ? t("nothingMatches", $("search").value.trim()) : t("noTagMatches");
 
     // Offer existing categories as suggestions in the form.
     const categories = [...new Set(recipes.map((r) => (r.category || "").trim()).filter(Boolean))].sort();
@@ -1701,6 +1792,24 @@
   }
 
   $("search").oninput = renderList;
+
+  // The tag chips under the search box. Picking several shows recipes that have all of them.
+  function renderTagFilter(known) {
+    const box = $("tag-filter");
+    box.hidden = !known.length;
+    box.replaceChildren(...known.map((tag) => {
+      const k = tagKey(tag);
+      return el("button", { type: "button", className: "chip", textContent: tag, ariaPressed: String(tagFilter.has(k)),
+        onclick: () => { tagFilter.has(k) ? tagFilter.delete(k) : tagFilter.add(k); renderList(); } });
+    }), tagFilter.size > 0 && el("button", { type: "button", className: "link clear", textContent: t("clearTags"),
+      onclick: () => { tagFilter.clear(); renderList(); } }));
+  }
+  function showTag(tag) {
+    tagFilter = new Set([tagKey(tag)]);
+    $("search").value = "";
+    renderList();
+    go("#book");
+  }
 
   // ---------- one recipe ----------
 
@@ -1723,6 +1832,9 @@
     $("recipe-body").replaceChildren(...[
       el("h2", { textContent: r.title }),
       facts.length && el("div", { className: "facts" }, ...facts.map((f) => el("span", { textContent: f }))),
+      tagsOf(r).length > 0 && el("div", { className: "tag-row" }, ...tagsOf(r).map((tag) =>
+        el("button", { type: "button", className: "chip", textContent: "# " + tag, title: t("showTag", tag), ariaLabel: t("showTag", tag),
+          onclick: () => showTag(tag) }))),
       link && el("p", { className: "source" }, t("source") + ": ",
         el("a", { href: link, target: "_blank", rel: "noopener noreferrer", textContent: new URL(link).hostname.replace(/^www\./, "") + " ↗" })),
       ingredients.length && el("h3", { textContent: t("ingredients") }),
@@ -1805,10 +1917,55 @@
     box.querySelector(".ing-name").focus();
   };
 
+  // The tags editor: chosen tags as chips with a ✕, a box to type new ones (Enter or comma adds),
+  // and a row of ideas: the tags you already use, then a few built-in ones.
+  function addTags(list) {
+    for (const x of list) {
+      const tag = cleanTag(x);
+      if (tag && !formTags.some((y) => tagKey(y) === tagKey(tag))) formTags.push(tag);
+    }
+    renderFormTags();
+  }
+  function renderFormTags() {
+    $("f-tags").replaceChildren(...formTags.map((tag) => el("span", { className: "chip on" }, tag,
+      el("button", { type: "button", className: "x", textContent: "✕", ariaLabel: t("removeTag", tag), title: t("removeTag", tag),
+        onclick: () => { formTags = formTags.filter((y) => y !== tag); renderFormTags(); $("f-tag").focus(); } }))));
+    const chosen = new Set(formTags.map(tagKey));
+    const known = allTags();
+    const ideas = [...known, ...TAG_IDEAS.filter((x) => !known.some((y) => tagKey(y) === tagKey(x)))]
+      .filter((x) => !chosen.has(tagKey(x))).slice(0, 8);
+    $("tag-ideas").replaceChildren(...(ideas.length ? [el("span", { className: "hint", textContent: t("tagIdeas") })] : []),
+      ...ideas.map((tag) => el("button", { type: "button", textContent: "+ " + tag, onclick: () => addTags([tag]) })));
+    $("tag-options").replaceChildren(...known.filter((x) => !chosen.has(tagKey(x))).map((x) => el("option", { value: x })));
+  }
+  function takeTypedTags() {
+    const typed = $("f-tag").value;
+    $("f-tag").value = "";
+    if (typed.trim()) addTags(typed.split(","));
+  }
+  $("f-tag").onkeydown = (e) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();  // Enter would save the whole recipe
+      takeTypedTags();
+    } else if (e.key === "Backspace" && !$("f-tag").value && formTags.length) {
+      formTags.pop();
+      renderFormTags();
+    }
+  };
+  // Picking a suggestion from the list, or a comma pasted in, adds it right away.
+  $("f-tag").oninput = (e) => {
+    const v = $("f-tag").value;
+    if (v.includes(",") || (e.inputType !== "insertText" && allTags().some((x) => x === v))) takeTypedTags();
+  };
+  $("f-tag").onblur = takeTypedTags;
+
   function openForm(id = null) {
     editingId = id;
     const r = (id && recipes.find((x) => x.id === id)) || {};
     for (const f of FIELDS) form.elements[f].value = r[f] ?? "";
+    $("f-tag").value = "";
+    formTags = [];
+    addTags(tagsOf(r));
     renderIngGroups();
     $("form-title").textContent = id ? t("editRecipe") : t("newRecipe");
     show("form");
@@ -1826,8 +1983,10 @@
     e.preventDefault();
     const user = auth.currentUser;
     syncIngredients();
+    takeTypedTags();
     const data = Object.fromEntries(FIELDS.map((f) => [f, form.elements[f].value.trim()]));
     if (!data.title) return;
+    data.tags = [...formTags];
     if (data.url) {
       data.url = normUrl(data.url);
       if (!data.url) {
@@ -1903,11 +2062,12 @@
   }
 
   // Puts an imported recipe into the form. Asks first before overwriting what you typed.
-  function fillForm(found) {
+  function fillForm({ tags = [], ...found }) {
     const keys = Object.keys(found).filter((k) => found[k]);
     const typed = keys.some((k) => k !== "url" && form.elements[k].value.trim() && form.elements[k].value.trim() !== found[k]);
     if (typed && !confirm(t("replaceFields"))) return false;
     for (const k of keys) form.elements[k].value = found[k];
+    addTags(tags);  // suggested tags join the ones you picked; remove any you don't want
     renderIngGroups();
     return true;
   }
@@ -1965,6 +2125,7 @@
         texts.push(data.text);
       }
       const found = parseScan(texts.join("\n\n"));
+      found.tags = suggestTags(found.title);
       if (!found.ingredients && !found.steps && !found.title) importStatus(t("scanNothing"), true);
       else if (fillForm(found)) imported(t("scanDone"));
       else importStatus("");
@@ -2144,6 +2305,31 @@
     }).filter(Boolean).join("\n");
   }
 
+  // Tags for a scanned or imported recipe, guessed from its name and (for links) the site's own
+  // keywords, category and cuisine. Only tags you already use or the built-in ideas are offered,
+  // so a site's long keyword list ("einfach, 30 Minuten, Abendessen") doesn't flood the form.
+  const TAG_GUESS = [
+    ["Pasta", /pasta|spaghetti|nudel|penne|tagliatelle|lasagne|ravioli|tortellini|gnocchi|fusilli|linguine|makkaroni|maccheroni|carbonara|bolognese|noodle/i],
+    ["Kuchen", /kuchen(?!blech)|torte|cake|tarte|muffin|brownie|gugelhupf|strudel/i],
+    ["Sandwich", /sandwich|toast|burger|wrap\b|panini|bagel|stulle/i],
+    ["Suppe", /suppe|soup|eintopf|brühe|ramen|chowder/i],
+    ["Salat", /salat|salad/i],
+    ["Auflauf", /auflauf|gratin|casserole/i],
+    ["Pizza", /pizza|flammkuchen/i],
+    ["Brot", /brot\b|brot$|bread|brötchen|baguette|focaccia|zopf/i],
+    ["Frühstück", /frühstück|breakfast|porridge|müsli|granola|pancake|omelett/i],
+    ["Dessert", /dessert|nachtisch|pudding|mousse|tiramisu|panna cotta|crumble/i],
+    ["Vegetarisch", /vegetari|vegan/i],
+  ];
+  function suggestTags(title, extra = []) {
+    const words = [].concat(extra).flat(2).flatMap((x) => plain(x).split(/[,;|]/)).map(cleanTag).filter(Boolean);
+    const known = [...allTags(), ...TAG_IDEAS];
+    const named = (tag) => known.find((x) => tagKey(x) === tagKey(tag));
+    const text = [title, ...words].join(" ");
+    const out = [...words.map(named), ...TAG_GUESS.filter(([, re]) => re.test(text)).map(([tag]) => named(tag) || tag)];
+    return [...new Map(out.filter(Boolean).map((x) => [tagKey(x), x])).values()].slice(0, 4);
+  }
+
   function parsePage(html) {
     const page = new DOMParser().parseFromString(html, "text/html");
     let r = null;
@@ -2161,14 +2347,16 @@
         ingredients: pageGroups(page) || [].concat(r.recipeIngredient || r.ingredients || []).map(plain).filter(Boolean).join("\n"),
         steps: stepsOf(r.recipeInstructions).join("\n"),
       };
+      found.tags = suggestTags(found.title, [r.keywords, r.recipeCategory, r.recipeCuisine].filter(Boolean));
       if (found.ingredients || found.steps) return found;
     }
     // Older pages mark the recipe up with microdata instead.
     const items = (prop) => [...page.querySelectorAll(`[itemprop="${prop}"]`)].map((n) => plain(n.textContent)).filter(Boolean);
     const ingredients = items("recipeIngredient").concat(items("ingredients"));
     if (!ingredients.length) return null;
+    const title = (items("name")[0] || plain(page.querySelector('meta[property="og:title"]')?.content)).slice(0, 200);
     return {
-      title: (items("name")[0] || plain(page.querySelector('meta[property="og:title"]')?.content)).slice(0, 200),
+      title, tags: suggestTags(title, items("keywords")),
       ingredients: ingredients.join("\n"),
       steps: items("recipeInstructions").join("\n"),
     };
@@ -2875,7 +3063,7 @@
   function renderChoices() {
     const query = $("plan-search").value.trim().toLowerCase();
     const matches = recipes.filter((r) => !query ||
-      [r.title, r.category, r.ingredients].some((f) => (f || "").toLowerCase().includes(query)))
+      [r.title, r.category, r.ingredients, ...tagsOf(r)].some((f) => (f || "").toLowerCase().includes(query)))
       .sort((a, b) => !!b.favourite - !!a.favourite || byTitle(a, b));
     // Without a search: first the recipes that use up leftovers from the rest of this week.
     const others = weekEntries(weekOf(choosing.date)).filter((e) => e.id !== `${choosing.date}_${choosing.slot}`);
