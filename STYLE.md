@@ -32,7 +32,7 @@ All the values below exist as CSS variables at the top of `index.html`. **Use th
 Rules:
 - On a bright colour block (tomato, periwinkle, lime, sun) text and icons are always `--on-accent` (dark), never white.
 - Lime means "chosen / on / done" (and the Kochidee card). Don't use it for anything else.
-- Each page has its colour, used on its home card's icon blob: Einkaufsliste = tomato, Wochenplan = sun, Aufgaben = periwinkle, Kochbuch = berry, Kochidee = lime. A new page reuses one of these (pick the one least used next to it) rather than adding a new bright colour.
+- Each page has its colour, used on its home card's icon blob: Einkaufsliste = tomato, Wochenplan = sun, Aufgaben = periwinkle, Kochbuch = berry, Geburtstage = berry, Kochidee = lime. A new page reuses one of these (pick the one least used next to it) rather than adding a new bright colour.
 - Use at most two bright colours next to each other; the cream/card background does the rest.
 
 ## 3. Typography
@@ -76,7 +76,7 @@ Rules:
 
 Schmaus Haus is a website with pages, not a phone app with a fixed tab bar, so it can keep growing.
 
-- **Main menu** (`#tabs` in the header) is built from the `PAGES` list in the script. On wide screens (1000px and up) it's a row of pill links in the header; on phones and small windows the **Menü** button opens it as a drop-down with an icon, a name and a one-line description per page, plus the account and sign-out.
+- **Main menu** (`#tabs` in the header) is built from the `PAGES` list in the script. On wide screens (1280px and up) it's a row of pill links in the header; on phones and small windows the **Menü** button opens it as a drop-down with an icon, a name and a one-line description per page, plus the account and sign-out.
 - **Adding a page:** one line in `PAGES` (id, doodle icon, optional counter), the strings `nav<Id>` and `nav<Id>Desc` in both languages, a doodle in `NAV_ICONS`, a `view-<id>` section with its `#<id>` route, and a card on the home screen (`renderHome`) that sums up what matters right now.
 - **Start** (`#home`) is the front page: a greeting with the mascot and one card per page. It's where you land after signing in and when you tap the logo.
 - Page content is at most 760px wide and centred. Things pinned to the bottom (add bar, pick bar, toasts) float above the content with the same outline and shadow as cards.
