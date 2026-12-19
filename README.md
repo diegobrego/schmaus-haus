@@ -136,11 +136,11 @@ If your recipes block in `firestore.rules` limits which fields a recipe may have
 On **Neues Rezept** (or **Bearbeiten**) the box at the top fills in the form for you. Nothing is saved until you press **Rezept speichern**, so you can fix everything first.
 
 - **Foto scannen** reads the text of one or more photos right on the phone, with [Tesseract.js](https://github.com/naptha/tesseract.js) and its German and English language data. The photo never leaves the device. The library and language data (a few MB) come from the jsDelivr CDN the first time you scan, so the first scan needs a connection and takes a little longer. Printed cookbook pages work well; handwriting doesn't.
-- **Link zum Rezept** is saved with the recipe and shown as "Quelle" on the recipe page. **Holen** fetches the page and reads the recipe data most recipe sites publish for search engines (schema.org `Recipe`). Browsers don't let a website read other websites, so the app first tries the page directly and then goes through free public relays (`api.allorigins.win`, `api.codetabs.com`). Only the recipe link is sent to them, never your account or recipes. They can be slow or down now and then; the link is kept either way.
+- **Link zum Rezept** is saved with the recipe and shown as "Quelle" on the recipe page. **Holen** fetches the page and reads the recipe data most recipe sites publish for search engines (schema.org `Recipe`). Browsers don't let a website read other websites, so the app asks the page directly and several free public relays at the same time (`api.allorigins.win`, `api.codetabs.com`, `corsproxy.io`, `r.jina.ai`) and takes the first one that brings back a recipe. Only the recipe link is sent to them, never your account or recipes. Any of them can be slow, down or blocked by a site now and then; the link is kept either way.
 
 ### Optional: your own relay
 
-If the public relays get unreliable, a free Cloudflare Worker does the same job. Create a Worker with this code, then put `(u) => "https://<your-worker>.workers.dev/?url=" + encodeURIComponent(u)` at the top of `RELAYS` in `index.html`:
+If the public relays get unreliable, a free Cloudflare Worker does the same job. Create a Worker with this code, then add `{ url: (u) => "https://<your-worker>.workers.dev/?url=" + encodeURIComponent(u) }` to `RELAYS` in `index.html`:
 
 ```js
 export default {
