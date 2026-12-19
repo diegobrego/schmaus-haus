@@ -989,12 +989,13 @@
 
   <section id="view-bday" hidden>
     <div class="toolbar bday-tools">
-      <button type="button" id="bday-csv" data-i18n-aria="bdayCsvLong" title="CSV exportieren" hidden>⬇ CSV</button>
       <button type="button" id="bday-new" class="primary" data-i18n="bdayNew">+ Geburtstag eintragen</button>
     </div>
     <p id="bday-off" class="center" hidden data-i18n-html="bdayOff"></p>
     <div id="bday-empty" class="center" hidden><span class="mascot hero"></span><p data-i18n="bdayEmpty"></p></div>
     <div id="bday-groups"></div>
+    <button type="button" id="bday-csv" class="wide" data-i18n="bdayCsv" hidden>⬇ Als CSV exportieren</button>
+    <p class="hint-line" id="bday-csv-hint" data-i18n="bdayCsvHint" hidden></p>
   </section>
 </main>
 
@@ -1196,7 +1197,7 @@
       navBdayDesc: "Wer wann Geburtstag hat",
       homeBday: "Geburtstage", homeBdaySoon: "demnächst", homeBdayEmpty: "Noch keine Geburtstage eingetragen.",
       homeBdayNext: (x) => `Als Nächstes: ${x}`,
-      bdayNew: "+ Geburtstag eintragen", bdayCsvLong: "Als CSV exportieren (Name;Day;Month;Year)", bdayAdd: "Neuer Geburtstag", bdayEdit: "Geburtstag",
+      bdayNew: "+ Geburtstag eintragen", bdayCsv: "⬇ Als CSV exportieren", bdayCsvHint: "Format: Name;Day;Month;Year, zum Importieren in andere Programme.", bdayAdd: "Neuer Geburtstag", bdayEdit: "Geburtstag",
       bdayName: "Wer?", bdayNamePlaceholder: "z. B. Oma Hilde", bdayDay: "Tag", bdayMonth: "Monat", bdayYear: "Jahr",
       bdayNotePlaceholder: "Geschenkidee, Lieblingskuchen…",
       bdayEmpty: "Noch keine Geburtstage. Trag den ersten ein, dann vergessen wir keinen mehr! 🎂",
@@ -1311,7 +1312,7 @@
       navBdayDesc: "Whose birthday is when",
       homeBday: "Birthdays", homeBdaySoon: "coming up", homeBdayEmpty: "No birthdays added yet.",
       homeBdayNext: (x) => `Next up: ${x}`,
-      bdayNew: "+ Add a birthday", bdayCsvLong: "Export as CSV (Name;Day;Month;Year)", bdayAdd: "New birthday", bdayEdit: "Birthday",
+      bdayNew: "+ Add a birthday", bdayCsv: "⬇ Export as CSV", bdayCsvHint: "Format: Name;Day;Month;Year, for importing into other apps.", bdayAdd: "New birthday", bdayEdit: "Birthday",
       bdayName: "Who?", bdayNamePlaceholder: "e.g. Grandma Hilde", bdayDay: "Day", bdayMonth: "Month", bdayYear: "Year",
       bdayNotePlaceholder: "Gift idea, favourite cake…",
       bdayEmpty: "No birthdays yet. Add the first one and we'll never forget one again! 🎂",
@@ -3533,8 +3534,7 @@
 
     $("bday-off").hidden = !bdayOff;
     $("bday-empty").hidden = bdayOff || coming.length > 0;
-    $("bday-csv").hidden = !coming.length;
-    $("bday-csv").title = t("bdayCsvLong");
+    $("bday-csv").hidden = $("bday-csv-hint").hidden = !coming.length;
     const groups = { today: [], soon: [], later: [] };
     for (const b of coming) groups[b.days === 0 ? "today" : b.days <= 30 ? "soon" : "later"].push(b);
     const names = t("bdayGroups");
