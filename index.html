@@ -160,27 +160,33 @@
   form label { display: block; margin: 1rem 0 .35rem; font-weight: 600; font-size: .9rem; }
   form .hint { font-weight: 400; color: var(--muted); }
   .row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: .75rem; }
-  /* Scan a photo or bring a recipe in from a link, at the top of the recipe form */
-  .import-card {
-    margin: 1rem 0 .5rem; padding: 1rem; background: var(--soft-2);
-    border: var(--stroke) solid var(--edge); border-radius: var(--radius); box-shadow: var(--lift) var(--lift) 0 var(--shadow);
+  /* Floating button on the recipe form that opens "Rezept übernehmen" (scan a photo or fetch a link) */
+  #view-form { padding-bottom: 4.5rem; }
+  body:has(#view-form:not([hidden])) #toast { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  .fab {
+    position: fixed; z-index: 3; right: max(1rem, calc((100% - 760px) / 2 + 1rem)); bottom: calc(1rem + env(safe-area-inset-bottom));
+    display: inline-flex; align-items: center; gap: .4rem; min-height: 48px; padding: .45rem 1.1rem .45rem .6rem;
+    font-weight: 700; color: var(--on-accent); background: var(--berry);
   }
-  .import-card h3 { margin: 0 0 .25rem; }
-  .import-card > .hint { margin: 0 0 .75rem; font-size: .9rem; }
-  .import-card .toolbar { margin: 0; }
-  .import-card .toolbar input { flex: 1; min-width: 0; }
-  form label.scan-btn {
-    display: inline-flex; align-items: center; gap: .5rem; margin: 0; min-height: 44px; padding: .45rem 1.1rem .45rem .6rem;
-    cursor: pointer; font-size: 1rem; font-weight: 700; color: var(--on-accent); background: var(--berry);
+  .fab:hover:not(:disabled) .tool-icon { animation: wiggle .5s var(--bounce); }
+  #import-dialog .hint { margin: 0 0 1rem; color: var(--muted); font-size: .9rem; }
+  #import-dialog label.scan-btn {
+    position: relative; display: flex; justify-content: center; align-items: center; gap: .5rem; margin: 0; min-height: 48px;
+    padding: .45rem 1.1rem; cursor: pointer; font-size: 1rem; font-weight: 700; color: var(--on-accent); background: var(--berry);
     border: var(--stroke) solid var(--edge); border-radius: var(--pill); box-shadow: var(--lift) var(--lift) 0 var(--shadow);
     transition: transform var(--quick) var(--bounce), box-shadow var(--quick) var(--bounce);
   }
-  form label.scan-btn:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--lift) + 1px) calc(var(--lift) + 1px) 0 var(--shadow); }
-  form label.scan-btn:active { transform: translate(var(--lift), var(--lift)); box-shadow: 0 0 0 var(--shadow); }
-  form label.scan-btn:focus-within { outline: 3px solid var(--accent-2); outline-offset: 2px; }
-  form label.scan-btn { position: relative; }
+  #import-dialog label.scan-btn:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--lift) + 1px) calc(var(--lift) + 1px) 0 var(--shadow); }
+  #import-dialog label.scan-btn:active { transform: translate(var(--lift), var(--lift)); box-shadow: 0 0 0 var(--shadow); }
+  #import-dialog label.scan-btn:focus-within { outline: 3px solid var(--accent-2); outline-offset: 2px; }
   .scan-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-  .import-card.busy label.scan-btn { opacity: .6; pointer-events: none; }
+  #import-dialog.busy label.scan-btn { opacity: .6; pointer-events: none; }
+  #import-dialog .or {
+    display: flex; align-items: center; gap: .75rem; margin: 1rem 0 0; color: var(--muted); font-size: .85rem; font-weight: 600;
+  }
+  #import-dialog .or::before, #import-dialog .or::after { content: ""; flex: 1; border-top: var(--stroke) dotted var(--line); }
+  #import-dialog .toolbar { margin: 0; }
+  #import-dialog .toolbar input { flex: 1; min-width: 0; }
   .tool-icon { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; }
   .tool-icon svg { width: 1.5rem; height: 1.5rem; }
   .import-status { margin: .75rem 0 0; font-size: .9rem; font-weight: 600; color: var(--ink); }
@@ -799,22 +805,11 @@
   </section>
 
   <section id="view-form" hidden>
+    <button type="button" id="import-fab" class="fab">
+      <span class="tool-icon" data-icon="import"></span><span data-i18n="importFab">Scannen / Link</span>
+    </button>
     <form id="form">
       <h2 id="form-title">New recipe</h2>
-      <div class="import-card">
-        <h3 class="section" data-i18n="importTitle">Rezept übernehmen</h3>
-        <p class="hint" data-i18n="importHint">Foto scannen oder Link einfügen. Danach kannst du alles in Ruhe anpassen.</p>
-        <label class="scan-btn" for="f-photo">
-          <span class="tool-icon" id="scan-icon"></span><span data-i18n="scanPhoto">Foto scannen</span>
-          <input type="file" id="f-photo" accept="image/*" multiple>
-        </label>
-        <label for="f-url"><span data-i18n="recipeLink">Link zum Rezept</span> <span class="hint" data-i18n="optional">optional</span></label>
-        <div class="toolbar">
-          <input id="f-url" name="url" type="text" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="2000" autocomplete="off" placeholder="https://…" data-i18n-placeholder="linkPlaceholder">
-          <button type="button" id="f-fetch" data-i18n="fetchRecipe">Holen</button>
-        </div>
-        <p id="import-status" class="import-status" role="status" hidden></p>
-      </div>
       <div class="row">
         <div><label for="f-title" data-i18n="name">Name</label><input id="f-title" name="title" required maxlength="200"></div>
         <div><label for="f-servings" data-i18n="serves">Serves</label><input id="f-servings" name="servings" placeholder="4"></div>
@@ -823,6 +818,8 @@
       <label for="f-category"><span data-i18n="category">Category</span> <span class="hint" data-i18n="categoryHint">e.g. Soups, Baking, Mains</span></label>
       <input id="f-category" name="category" list="categories" autocomplete="off">
       <datalist id="categories"></datalist>
+      <label for="f-url"><span data-i18n="recipeLink">Link zum Rezept</span> <span class="hint" data-i18n="optional">optional</span></label>
+      <input id="f-url" name="url" type="text" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="2000" autocomplete="off" placeholder="https://…" data-i18n-placeholder="linkPlaceholder">
       <label for="f-ingredients"><span data-i18n="ingredients">Ingredients</span> <span class="hint" data-i18n="onePerLine">one per line</span></label>
       <textarea id="f-ingredients" name="ingredients" rows="8"></textarea>
       <label for="f-steps"><span data-i18n="steps">Steps</span> <span class="hint" data-i18n="oneStepPerLine">one step per line</span></label>
@@ -957,6 +954,25 @@
   </form>
 </dialog>
 
+<dialog id="import-dialog">
+  <form id="import-form" method="dialog">
+    <h2 data-i18n="importTitle">Rezept übernehmen</h2>
+    <p class="hint" data-i18n="importHint">Foto scannen oder Link einfügen. Danach kannst du alles in Ruhe anpassen.</p>
+    <label class="scan-btn" for="f-photo">
+      <span class="tool-icon" data-icon="camera"></span><span data-i18n="scanPhoto">Foto scannen</span>
+      <input type="file" id="f-photo" accept="image/*" multiple>
+    </label>
+    <p class="or" data-i18n="or">oder</p>
+    <label for="imp-url" data-i18n="recipeLink">Link zum Rezept</label>
+    <div class="toolbar">
+      <input id="imp-url" type="text" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="2000" autocomplete="off" enterkeyhint="go" placeholder="https://…" data-i18n-placeholder="linkPlaceholder">
+      <button type="submit" class="primary" id="f-fetch" data-i18n="fetchRecipe">Holen</button>
+    </div>
+    <p id="import-status" class="import-status" role="status" hidden></p>
+    <div class="actions"><span></span><button type="button" id="import-close" data-i18n="close">Schließen</button></div>
+  </form>
+</dialog>
+
 <div id="toast" role="status" hidden><span id="toast-text"></span><button id="toast-action" hidden></button></div>
 <div id="error" role="alert" hidden></div>
 
@@ -1063,6 +1079,7 @@
       fetchFailed: "Die Seite ließ sich gerade nicht laden. Der Link bleibt gespeichert. Später nochmal versuchen?",
       badLink: "Das sieht nicht nach einem Link aus. Er sollte mit https:// anfangen.",
       replaceFields: "Die schon ausgefüllten Felder ersetzen?", source: "Quelle",
+      importFab: "Scannen / Link", or: "oder", close: "Schließen",
       homeReroll: "🎲 Andere Idee", homeOff: "Noch nicht freigeschaltet",
       tabTodo: "✅ Aufgaben", todoPlaceholder: "Neue Aufgabe, z. B. Zahnarzttermin ausmachen",
       todoOff: "Die Aufgabenliste ist in der Datenbank noch nicht freigeschaltet. Füge die <code>todos</code>-Zeilen zu deinen Firestore-Regeln hinzu (siehe README) und lade neu.",
@@ -1158,6 +1175,7 @@
       fetchFailed: "That page wouldn't load just now. The link is kept. Try again later?",
       badLink: "That doesn't look like a link. It should start with https://.",
       replaceFields: "Replace the fields you've already filled in?", source: "Source",
+      importFab: "Scan / link", or: "or", close: "Close",
       homeReroll: "🎲 Another idea", homeOff: "Not switched on yet",
       tabTodo: "✅ To-dos", todoPlaceholder: "New task, e.g. book the dentist",
       todoOff: "The to-do list isn't switched on in the database yet. Add the <code>todos</code> lines to your Firestore rules (see README), then reload.",
@@ -1718,7 +1736,6 @@
     const r = (id && recipes.find((x) => x.id === id)) || {};
     for (const f of FIELDS) form.elements[f].value = r[f] ?? "";
     $("form-title").textContent = id ? t("editRecipe") : t("newRecipe");
-    importStatus("");
     show("form");
     $("f-title").focus();
   }
@@ -1737,7 +1754,10 @@
     if (!data.title) return;
     if (data.url) {
       data.url = normUrl(data.url);
-      if (!data.url) return importStatus(t("badLink"), true);
+      if (!data.url) {
+        $("f-url").setCustomValidity(t("badLink"));
+        return $("f-url").reportValidity();
+      }
     }
     data.updatedAt = serverTimestamp();
     data.updatedBy = user.displayName || user.email;
@@ -1784,9 +1804,26 @@
   }
 
   function setBusy(busy) {
-    document.querySelector(".import-card").classList.toggle("busy", busy);
+    importDialog.classList.toggle("busy", busy);
     $("f-fetch").disabled = busy;
     $("f-photo").disabled = busy;
+  }
+
+  // The floating "Scannen / Link" button opens the import popup; a good result closes it again.
+  const importDialog = $("import-dialog");
+  $("import-fab").onclick = () => {
+    if (!importDialog.classList.contains("busy")) importStatus("");
+    $("imp-url").value = $("f-url").value;
+    history.pushState({ dialog: true }, "", location.hash);
+    importDialog.showModal();
+  };
+  $("import-close").onclick = () => closeDialog(importDialog);
+  importDialog.addEventListener("cancel", (e) => { e.preventDefault(); closeDialog(importDialog); });
+  $("f-url").oninput = () => $("f-url").setCustomValidity("");
+
+  function imported(message) {
+    closeDialog(importDialog);
+    toast(message);
   }
 
   // Puts an imported recipe into the form. Asks first before overwriting what you typed.
@@ -1799,10 +1836,13 @@
   }
 
   const TOOL_ICONS = {
+    import: '<path d="M7 4.5h7.5l3.5 3.5v11.5H7z"/><path d="M14.5 4.5V8H18"/><path d="M12.5 10.5v6M10 14l2.5 2.5L15 14"/><path d="M4 7.5v-3M2.5 6h3M20.5 15.5v3M19 17h3"/>',
     camera: '<path d="M4 8.5c0-1.1.9-2 2-2h1.8l1.4-2h5.6l1.4 2H18c1.1 0 2 .9 2 2v9c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2z"/><circle cx="12" cy="13" r="3.6"/><path d="M17 9.5h.01"/>',
   };
-  $("scan-icon").innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS.camera}</svg>`;
+  for (const node of document.querySelectorAll(".tool-icon[data-icon]")) {
+    node.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[node.dataset.icon]}</svg>`;
+  }
 
   // --- Scanning: text recognition runs on the phone itself (Tesseract, German + English).
   // The library and language data (a few MB) are only downloaded the first time you scan.
@@ -1849,7 +1889,7 @@
       }
       const found = parseScan(texts.join("\n\n"));
       if (!found.ingredients && !found.steps && !found.title) importStatus(t("scanNothing"), true);
-      else if (fillForm(found)) importStatus(t("scanDone"));
+      else if (fillForm(found)) imported(t("scanDone"));
       else importStatus("");
     } catch (err) {
       console.error(err);
@@ -1989,16 +2029,17 @@
     };
   }
 
-  $("f-fetch").onclick = async () => {
-    const url = normUrl($("f-url").value);
+  $("import-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const url = normUrl($("imp-url").value);
     if (!url) return importStatus(t("badLink"), true);
-    $("f-url").value = url;
+    $("imp-url").value = $("f-url").value = url;
     setBusy(true);
     importStatus(t("fetching"));
     try {
       const found = parsePage(await fetchPage(url));
       if (!found) importStatus(t("fetchNoRecipe"), true);
-      else if (fillForm(found)) importStatus(t("fetchDone"));
+      else if (fillForm(found)) imported(t("fetchDone"));
       else importStatus("");
     } catch (err) {
       console.error(err);
@@ -2007,7 +2048,6 @@
       setBusy(false);
     }
   };
-  $("f-url").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("f-fetch").click(); } };
 
   // ---------- shopping list ----------
   // One document per item name in "shoppingItems". Ticking an item off keeps the document
