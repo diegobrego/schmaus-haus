@@ -1,7 +1,7 @@
 // Schmaus Haus service worker: keeps the app shell on the phone so the installed app opens fast
 // and still opens without a connection. Live data (Firestore) and Google sign-in never go through
 // this cache: Firebase handles those itself, and Firestore keeps its own offline copy.
-const CACHE = "schmaus-haus-v1";
+const CACHE = "schmaus-haus-v2";
 const SHELL = [
   "./",
   "./index.html",
@@ -12,6 +12,7 @@ const SHELL = [
   "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon.png",
   "./icons/favicon-32.png",
+  "./fonts/bagel-fat-one.woff2",
 ];
 // The Firebase SDK files have the version in their address, so a cached copy never goes stale.
 const SDK = /^https:\/\/www\.gstatic\.com\/firebasejs\//;
@@ -54,7 +55,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Icons, manifest and the SDK: from the cache, fetched and stored the first time.
+  // Icons, the title font, the manifest and the SDK: from the cache, fetched and stored the first time.
   event.respondWith(
     caches.match(req).then((hit) => hit || fetch(req).then((res) => {
       if (res.ok || res.type === "opaque") {

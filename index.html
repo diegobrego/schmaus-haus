@@ -28,6 +28,9 @@
   }
 </script>
 <style>
+  /* The wordmark font: Bagel Fat One (SIL OFL, fonts/OFL.txt), cut down to Latin letters and kept next to the page,
+     so it loads from our own site and works offline. Only the "Schmaus Haus" title uses it (STYLE.md). */
+  @font-face { font-family: "Bagel Fat One"; src: url("fonts/bagel-fat-one.woff2") format("woff2"); font-display: swap; }
   /* Design tokens. See STYLE.md before adding colours, sizes or motion: use these variables, never raw values. */
   :root {
     --bg: #fbf5e9;             /* cream paper */
@@ -57,6 +60,7 @@
     --stroke: 2px;
     --lift: 3px;               /* sticker shadow offset */
     --display: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", "Arial Rounded MT Bold", system-ui, sans-serif;
+    --brand: "Bagel Fat One", var(--display);   /* the "Schmaus Haus" wordmark only */
     --serif: var(--display);   /* kept for older rules: headings use the rounded display face */
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --bounce: cubic-bezier(.34, 1.56, .64, 1);
@@ -406,11 +410,11 @@
   h1, h2, h3, .title, .meal { font-family: var(--display); }
 
   header { background: var(--card); border-bottom: var(--stroke) solid var(--edge); }
-  header h1 { font: 800 1.5rem/1.1 var(--display); letter-spacing: -.01em; }
+  header h1 { font: 400 1.55rem/1.1 var(--brand); letter-spacing: .01em; }
   header h1 a { display: inline-flex; align-items: center; gap: .45rem; }
   .mascot { display: inline-block; flex: none; }
   .mascot svg { display: block; width: 100%; height: 100%; overflow: visible; }
-  header .mascot { width: 2.1rem; height: 2.1rem; transform-origin: 50% 90%; }
+  header .mascot { width: 2.5rem; height: 2.5rem; transform-origin: 50% 90%; }
   header h1 a:hover .mascot { animation: wiggle .5s var(--bounce); }
   .hero { width: 7.5rem; height: 7.5rem; margin: 0 auto 1rem; display: block; animation: float 3.2s ease-in-out infinite; }
   .hero-title { font: 800 2rem/1.15 var(--display); margin: 0 0 .5rem; }
@@ -631,13 +635,15 @@
   @keyframes float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
   @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 16px) scale(.9); } }
 
-  /* Mascot colours */
-  .m-body { fill: var(--accent); stroke: var(--ink); }
-  .m-lid { fill: var(--accent-2); stroke: var(--ink); }
-  .m-line { stroke: var(--ink); }
+  /* Mascot colours: a periwinkle mouse and a white mouse with a little heart. */
+  .m-a { fill: var(--accent-2); stroke: var(--ink); }
+  .m-b { fill: var(--card); stroke: var(--ink); }
+  .m-ear, .m-cheek { fill: var(--berry); }
   .m-eye { fill: var(--on-accent); }
   .m-face { stroke: var(--on-accent); }
-  .m-cheek { fill: var(--sun); }
+  .m-eye-b { fill: var(--ink); }
+  .m-face-b { stroke: var(--ink); }
+  .m-nose, .m-heart { fill: var(--accent); stroke: var(--ink); }
   .center .hero { margin-bottom: 1.25rem; }
 
   /* Main menu. Wide screens: a row of pill links in the header. Phones: the Menü button opens a drop-down. */
@@ -663,16 +669,20 @@
     position: absolute; top: -.45rem; left: .85rem; margin: 0; padding: 0 .3em; min-width: 1.35em; text-align: center;
     font: 800 .66rem/1.35 var(--sans);
   }
+  /* Categories: on wide screens a quiet divider between the groups, in the drop-down a small heading each. */
+  .nav-group { display: flex; align-items: center; gap: .25rem; }
+  .nav-group::before { content: ""; width: 0; height: 1.6rem; margin: 0 .35rem; border-left: var(--stroke) dashed var(--line); }
+  .nav-cat { display: none; }
   #menu-btn { display: flex; align-items: center; gap: .4rem; padding: .4rem .85rem; font: 700 .95rem/1.2 var(--display); }
   #menu-btn[aria-expanded="true"] { background: var(--lime); color: var(--on-accent); }
   #menu-btn .nav-icon { width: 1.2rem; height: 1.2rem; }
 
-  @media (min-width: 1000px) {
+  @media (min-width: 1200px) {
     #menu-btn { display: none; }
     #tabs .nav-icon { margin-right: .35rem; }
   }
-  @media (max-width: 1199px) { #useremail { display: none; } }
-  @media (max-width: 999px) {
+  @media (max-width: 1439px) { #useremail { display: none; } }
+  @media (max-width: 1199px) {
     #tabs {
       position: absolute; top: calc(100% + var(--stroke)); left: 0; right: 0; z-index: 4;
       flex-direction: column; align-items: stretch; gap: .35rem;
@@ -684,6 +694,13 @@
     body.menu-open #tabs { animation: drop .3s var(--bounce); }
     body.menu-open::after { content: ""; position: fixed; inset: 0; z-index: 3; background: var(--backdrop); }
     #tabs a { padding: .6rem .8rem; border-radius: var(--radius); gap: .8rem; }
+    .nav-group { flex-direction: column; align-items: stretch; gap: .35rem; }
+    .nav-group::before { display: none; }
+    .nav-cat {
+      display: flex; align-items: center; gap: .45rem; margin: .5rem .3rem 0;
+      font: 800 .8rem/1.2 var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+    }
+    .nav-cat::before { content: ""; width: .65rem; height: .65rem; border-radius: 40% 60% 55% 45%; background: var(--c); border: var(--stroke) solid var(--edge); }
     #tabs a .nav-icon {
       width: 2.6rem; height: 2.6rem; padding: .45rem; border-radius: 40% 55% 45% 60%;
       background: var(--soft-2); border: var(--stroke) solid var(--edge); color: var(--ink);
@@ -724,7 +741,61 @@
   .home-hello .hero { width: 4.75rem; height: 4.75rem; margin: 0; }
   .home-hello h2 { margin: 0; font: 800 1.75rem/1.15 var(--display); }
   .home-hello p { margin: .2rem 0 0; color: var(--muted); font-weight: 600; }
-  .home-cards { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .home-cards { display: flex; flex-direction: column; gap: .5rem; }
+  .home-grid { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .home-cat .section { flex-wrap: wrap; margin: 1.25rem 0 .75rem; }
+  .home-cat .section::before { background: var(--c); }
+  .home-cat .section small { flex-basis: 100%; padding-left: 1.3rem; font: 500 .85rem/1.3 var(--sans); color: var(--muted); }
+
+  /* Calendar strip on Start: the next seven days, dots for what's on, the picked day's details below. */
+  .home-cal {
+    padding: 1rem; background: var(--card);
+    border: var(--stroke) solid var(--edge); border-radius: var(--radius); box-shadow: var(--lift) var(--lift) 0 var(--shadow);
+  }
+  .cal-top { display: flex; align-items: center; gap: .75rem; margin-bottom: .85rem; }
+  .cal-top .home-icon { --c: var(--accent-2); width: 2.6rem; height: 2.6rem; }
+  .cal-top .home-icon svg { width: 1.55rem; height: 1.55rem; }
+  .cal-top .home-title { flex: 1; font-size: 1.15rem; }
+  .cal-all { font: 700 .88rem/1.2 var(--sans); color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .cal-all:hover { color: var(--ink); }
+  .cal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4rem; }
+  .cal-day {
+    display: flex; flex-direction: column; align-items: center; gap: .15rem; min-width: 0; min-height: 4.6rem;
+    padding: .45rem .1rem .4rem; border-radius: var(--radius-s); box-shadow: none; background: var(--card);
+  }
+  .cal-day:hover { background: var(--soft-2); }
+  .cal-day.today { background: var(--soft-2); }
+  .cal-day.on { background: var(--lime); color: var(--on-accent); box-shadow: 2px 2px 0 var(--shadow); }
+  .cal-wd { font: 700 .72rem/1.1 var(--sans); text-transform: uppercase; letter-spacing: .03em; opacity: .75; }
+  .cal-num { font: 800 1.35rem/1.1 var(--display); }
+  .cal-dots { display: flex; align-items: center; gap: .18rem; min-height: .55rem; font: 800 .7rem/1 var(--sans); }
+  .cal-dot { display: inline-block; flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: var(--accent-2); border: 1.5px solid var(--edge); }
+  .cal-dot.k-late { background: var(--danger); }
+  .cal-detail { margin-top: .9rem; padding-top: .8rem; border-top: var(--stroke) dashed var(--line); }
+  .cal-head { margin: 0 0 .45rem; font: 800 1rem/1.2 var(--display); }
+  .cal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+  .cal-item {
+    display: flex; align-items: center; gap: .55rem; width: 100%; padding: .5rem .7rem; text-align: left;
+    border-radius: var(--radius-s); box-shadow: none; font-weight: 600;
+  }
+  .cal-item:hover { background: var(--soft-2); }
+  .cal-item span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .cal-item small { flex: none; color: var(--muted); font-weight: 600; }
+  .cal-item.k-late small { color: var(--danger); }
+  .cal-free { margin: 0; color: var(--muted); font-weight: 600; }
+  .cal-meal { display: flex; align-items: center; gap: .45rem; margin: .6rem 0 0; font-size: .9rem; }
+  .cal-meal a { color: var(--ink); font-weight: 600; text-decoration: underline 2px var(--sun); text-underline-offset: 3px; }
+  .cal-meal-icon { flex: none; width: 1.25rem; height: 1.25rem; color: var(--muted); }
+  .cal-meal-icon svg { display: block; width: 100%; height: 100%; }
+  .cal-add { display: flex; gap: .4rem; margin-top: .7rem; }
+  .cal-add input { flex: 1; min-width: 0; border-radius: var(--pill); padding-left: 1rem; }
+  .cal-add button { flex: none; width: 2.75rem; padding: 0; font: 800 1.3rem/1 var(--display); }
+  @media (max-width: 480px) {
+    .home-cal { padding: .85rem .7rem; }
+    .cal-days { gap: .25rem; }
+    .cal-wd { font-size: .68rem; letter-spacing: 0; }
+    .cal-num { font-size: 1.2rem; }
+  }
   .home-card {
     --c: var(--accent);
     position: relative; display: flex; align-items: flex-start; gap: .85rem; padding: 1rem 1rem 1rem .9rem;
@@ -1122,6 +1193,11 @@
       navLabel: "Hauptmenü", menu: "Menü", navHome: "Start", navBook: "Kochbuch", navPlan: "Wochenplan", navList: "Einkaufsliste", navTodo: "Aufgaben",
       navHomeDesc: "Alles auf einen Blick", navBookDesc: "Unsere Rezepte und Favoriten", navPlanDesc: "Was kochen wir diese Woche?",
       navListDesc: "Was wir noch kaufen müssen", navTodoDesc: "Termine, Reparaturen, Papierkram",
+      catCook: "Kochen", catCookDesc: "Rezepte, Wochenplan, Einkauf", catHouse: "Haushalt", catHouseDesc: "Aufgaben und Termine",
+      calTitle: "Die nächsten Tage", calToday: "Heute", calTomorrow: "Morgen", calAll: "Alle Aufgaben →",
+      calCount: (n) => n ? `${n} ${n === 1 ? "Eintrag" : "Einträge"}` : "frei",
+      calFree: "Noch nichts vor. Schön! 🌿", calFreeToday: "Heute steht nichts an. Füße hoch! 🎉",
+      calMeal: (x) => `Zu essen: ${x}`, calAddPlaceholder: "Neue Aufgabe für diesen Tag",
       homePlan: "Wochenplan", homePlanned: "diese Woche geplant", homeToday: (x) => `Heute: ${x}`,
       homePlanEmpty: "Für heute ist noch nichts geplant.",
       hiMorning: "Guten Morgen", hiDay: "Hallo", hiEvening: "Guten Abend", hiNight: "Gute Nacht",
@@ -1224,6 +1300,11 @@
       navLabel: "Main menu", menu: "Menu", navHome: "Home", navBook: "Cookbook", navPlan: "Meal plan", navList: "Shopping list", navTodo: "To-dos",
       navHomeDesc: "Everything at a glance", navBookDesc: "Our recipes and favourites", navPlanDesc: "What are we cooking this week?",
       navListDesc: "What we still need to buy", navTodoDesc: "Appointments, repairs, paperwork",
+      catCook: "Cooking", catCookDesc: "Recipes, meal plan, shopping", catHouse: "Household", catHouseDesc: "To-dos and appointments",
+      calTitle: "The next few days", calToday: "Today", calTomorrow: "Tomorrow", calAll: "All to-dos →",
+      calCount: (n) => n ? `${n} ${n === 1 ? "entry" : "entries"}` : "free",
+      calFree: "Nothing on yet. Lovely! 🌿", calFreeToday: "Nothing on today. Feet up! 🎉",
+      calMeal: (x) => `On the menu: ${x}`, calAddPlaceholder: "New to-do for this day",
       homePlan: "Meal plan", homePlanned: "planned this week", homeToday: (x) => `Today: ${x}`,
       homePlanEmpty: "Nothing planned for today yet.",
       hiMorning: "Good morning", hiDay: "Hello", hiEvening: "Good evening", hiNight: "Good night",
@@ -1321,7 +1402,7 @@
     const nav = !["loading", "signedout", "denied"].includes(view);
     $("tabs").hidden = $("menu-btn").hidden = !nav;
     setMenu(false);
-    const tab = ["home", "list", "todo", "plan"].includes(view) ? view : view === "pick" && pickMode === "week" ? "plan" : "book";
+    const tab = PAGES.some((p) => p.id === view) ? view : view === "pick" && pickMode === "week" ? "plan" : "book";
     for (const a of $("tabs").querySelectorAll("a")) {
       const on = a.id === "tab-" + tab;
       a.classList.toggle("active", on);
@@ -1450,15 +1531,23 @@
   };
 
   // ---------- mascot and menu icons ----------
-  // Our little pot. Its colours come from CSS (.m-* classes), so it follows the theme.
+  // Our two mice with a little heart. Colours come from CSS (.m-* classes), so they follow the theme.
   const MASCOT = `<svg viewBox="0 0 64 64" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path class="m-line" d="M23 11c-2.5-2.5 2.5-4.5 0-8M32 11c-2.5-2.5 2.5-4.5 0-8M41 11c-2.5-2.5 2.5-4.5 0-8"/>
-    <path class="m-line" d="M10 31H5M54 31h5"/>
-    <path class="m-body" d="M10 24h44v17c0 9-7 16-16 16H26c-9 0-16-7-16-16z"/>
-    <path class="m-lid" d="M13 23c0-5 8.5-8.5 19-8.5S51 18 51 23z"/>
-    <circle class="m-cheek" cx="19.5" cy="42" r="3"/><circle class="m-cheek" cx="44.5" cy="42" r="3"/>
-    <circle class="m-eye" cx="25" cy="35.5" r="2.6"/><circle class="m-eye" cx="39" cy="35.5" r="2.6"/>
-    <path class="m-face" d="M27.5 43c2.8 2.8 6.2 2.8 9 0"/>
+    <path class="m-heart" stroke-width="2.2" d="M32 13.5c-3-2.6-6.4-4.6-6.4-7.6 0-2 1.6-3.4 3.3-3.4 1.4 0 2.5.8 3.1 2 .6-1.2 1.7-2 3.1-2 1.7 0 3.3 1.4 3.3 3.4 0 3-3.4 5-6.4 7.6z"/>
+    <circle class="m-b" cx="38" cy="22" r="7.5"/><circle class="m-ear" cx="38" cy="22" r="3.6"/>
+    <circle class="m-b" cx="57" cy="27" r="7"/><circle class="m-ear" cx="57" cy="27" r="3.3"/>
+    <path class="m-b" d="M34 44c0-9 6-15 13.5-15S61 35 61 44c0 6.5-6 11-13.5 11S34 50.5 34 44z"/>
+    <circle class="m-a" cx="9" cy="21" r="8"/><circle class="m-ear" cx="9" cy="21" r="3.8"/>
+    <circle class="m-a" cx="31" cy="19" r="8"/><circle class="m-ear" cx="31" cy="19" r="3.8"/>
+    <path class="m-a" d="M4 41c0-10 7.5-17 17-17s17 7 17 17c0 8-7.5 13.5-17 13.5S4 49 4 41z"/>
+    <circle class="m-eye" cx="15.5" cy="38" r="2.5"/><circle class="m-eye" cx="26.5" cy="38" r="2.5"/>
+    <circle class="m-cheek" cx="11" cy="45" r="2.6"/><circle class="m-cheek" cx="31" cy="45" r="2.6"/>
+    <path class="m-face" stroke-width="2.2" d="M17.5 46.5c1.2 1.4 2.4 1.4 3.5 0 1.1 1.4 2.3 1.4 3.5 0"/>
+    <ellipse class="m-nose" stroke-width="1.6" cx="21" cy="43.2" rx="2" ry="1.5"/>
+    <circle class="m-eye-b" cx="43" cy="41" r="2.2"/><circle class="m-eye-b" cx="52.5" cy="41" r="2.2"/>
+    <circle class="m-cheek" cx="40" cy="47.5" r="2.3"/><circle class="m-cheek" cx="56.5" cy="47.5" r="2.3"/>
+    <path class="m-face-b" stroke-width="2.2" d="M45 48.5c1 1.2 2 1.2 3 0 1 1.2 2 1.2 3 0"/>
+    <ellipse class="m-nose" stroke-width="1.6" cx="48" cy="45.8" rx="1.8" ry="1.3"/>
   </svg>`;
   for (const node of document.querySelectorAll(".mascot")) node.innerHTML = MASCOT;
 
@@ -1471,23 +1560,38 @@
     plan: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8 14.5h3M8 17h5.5"/>',
     menu: '<path d="M4.5 7h15M4.5 12h11M4.5 17h13"/>',
     idea: '<path d="M4.5 11h15v2.5c0 3.6-2.9 6.5-6.5 6.5h-2c-3.6 0-6.5-2.9-6.5-6.5z"/><path d="M3 11h18"/><path d="M9 7.5c-.7-1 .7-2 0-3M12.5 7.5c-.7-1 .7-2 0-3M16 7.5c-.7-1 .7-2 0-3"/>',
+    cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><circle cx="9" cy="14.5" r=".6"/><circle cx="15" cy="14.5" r=".6"/><path d="m11 16.5 1 1 2-2.3"/>',
   };
   const navIcon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[k]}</svg>`;
-  // Every page of the site. A new page = one line here (plus its strings, its view and a home card).
+
+  // Pages are grouped into categories, in the menu and on Start. A category's name and blurb are the
+  // strings cat<Id> and cat<Id>Desc; its colour is the blob in front of its heading.
+  const CATEGORIES = [
+    { id: "cook", color: "var(--accent)" },
+    { id: "house", color: "var(--accent-2)" },
+  ];
+  // Every page of the site. A new page = one line here (with its category), plus its strings, its view
+  // and a card in HOME_CARDS. Pages without a category (Start) sit on their own at the top.
   const PAGES = [
     { id: "home", icon: "home" },
-    { id: "book", icon: "book" },
-    { id: "plan", icon: "plan" },
-    { id: "list", icon: "list", count: "list-count" },
-    { id: "todo", icon: "todo", count: "todo-count" },
+    { id: "book", icon: "book", cat: "cook" },
+    { id: "plan", icon: "plan", cat: "cook" },
+    { id: "list", icon: "list", cat: "cook", count: "list-count" },
+    { id: "todo", icon: "todo", cat: "house", count: "todo-count" },
   ];
   const navKey = (id) => "nav" + id[0].toUpperCase() + id.slice(1);
-  $("tabs").replaceChildren(...PAGES.map((p) => el("a", { href: "#" + p.id, id: "tab-" + p.id },
+  const catKey = (id) => "cat" + id[0].toUpperCase() + id.slice(1);
+  const navLink = (p) => el("a", { href: "#" + p.id, id: "tab-" + p.id },
     el("span", { className: "nav-icon", innerHTML: navIcon(p.icon) }, p.count && el("span", { id: p.count, className: "count" })),
     el("span", { className: "nav-text" },
       el("span", { className: "nav-label", textContent: t(navKey(p.id)) }),
-      el("small", { className: "nav-desc", textContent: t(navKey(p.id) + "Desc") })))),
+      el("small", { className: "nav-desc", textContent: t(navKey(p.id) + "Desc") })));
+  $("tabs").replaceChildren(
+    ...PAGES.filter((p) => !p.cat).map(navLink),
+    ...CATEGORIES.map((c) => el("div", { className: "nav-group", role: "group", ariaLabel: t(catKey(c.id)) },
+      el("span", { className: "nav-cat", ariaHidden: "true", textContent: t(catKey(c.id)), style: `--c: ${c.color}` }),
+      ...PAGES.filter((p) => p.cat === c.id).map(navLink))),
     el("div", { className: "menu-account" }, el("span", { id: "menu-email" }),
       el("button", { type: "button", className: "link", id: "menu-install", hidden: true, textContent: t("installApp"), onclick: install }),
       el("button", { type: "button", className: "link", textContent: t("signOut"), onclick: () => signOut(auth) })));
@@ -1507,9 +1611,12 @@
   $("tabs").addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
 
   // ---------- home screen ----------
-  // One card per page with what matters right now. Tapping a card opens the page.
+  // On top a calendar strip for the next days, then one card per page, grouped by category.
+  // Tapping a card opens the page.
 
   let ideaId = null;   // the recipe suggested on the home screen; stays until you roll again
+  let calDay = null;   // the day picked in the calendar strip ("YYYY-MM-DD"); null = today
+  const CAL_DAYS = 7;
 
   function homeCard(kind, href, title, big, label, ...lines) {
     return el("a", { className: "home-card c-" + kind, href },
@@ -1521,6 +1628,135 @@
       el("span", { className: "home-go", textContent: "→", ariaHidden: "true" }));
   }
 
+  // What the calendar shows for a day. Each source returns entries { kind, title, time, late, open };
+  // kind picks the dot colour (.cal-dot.k-<kind>). A new page with dates (birthdays…) adds a source here.
+  const CAL_SOURCES = [
+    (key, isFirst) => todoOff ? [] : todos
+      .filter((x) => !x.done && x.due && (x.due === key || (isFirst && x.due < key)))
+      .sort((a, b) => (a.due + (a.time || "99")).localeCompare(b.due + (b.time || "99")))
+      .map((x) => ({ kind: x.due < key ? "late" : "todo", title: x.title, time: x.due < key ? dueLabel(x) : x.time,
+        open: () => openTodo(x.id) })),
+  ];
+  // Meals only show in the day's details, so the dots stay about things to do.
+  const mealsOn = (key) => planOff ? [] : plan.filter((e) => e.date === key).map((e) => recipeOf(e)?.title || e.title).filter(Boolean);
+
+  function calendarCard(now) {
+    const days = Array.from({ length: CAL_DAYS }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i));
+    const keys = days.map(ymd);
+    if (!keys.includes(calDay)) calDay = keys[0];
+    const entries = keys.map((k, i) => CAL_SOURCES.flatMap((src) => src(k, i === 0)));
+
+    const strip = el("div", { className: "cal-days", role: "tablist", ariaLabel: t("calTitle") },
+      ...days.map((d, i) => {
+        const list = entries[i], on = keys[i] === calDay;
+        return el("button", { type: "button", role: "tab", ariaSelected: String(on),
+          className: "cal-day" + (on ? " on" : "") + (i === 0 ? " today" : ""),
+          ariaLabel: d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }) + ": " + t("calCount", list.length),
+          onclick: () => { calDay = keys[i]; renderHome(); } },
+          el("span", { className: "cal-wd", textContent: i === 0 ? t("calToday") : d.toLocaleDateString(locale(), { weekday: "short" }).replace(".", "") }),
+          el("span", { className: "cal-num", textContent: String(d.getDate()) }),
+          el("span", { className: "cal-dots", ariaHidden: "true" },
+            ...list.slice(0, 3).map((e) => el("i", { className: "cal-dot k-" + e.kind })),
+            list.length > 3 && el("b", { textContent: "+" })));
+      }));
+
+    // The picked day: its entries, what's for dinner, and a quick way to add a task for that day.
+    const idx = keys.indexOf(calDay), list = entries[idx], meals = mealsOn(calDay);
+    const dayName = idx === 0 ? t("calToday") : idx === 1 ? t("calTomorrow")
+      : days[idx].toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
+    const input = el("input", { type: "text", maxLength: 200, autocomplete: "off", enterKeyHint: "done",
+      placeholder: t("calAddPlaceholder"), ariaLabel: t("calAddPlaceholder") + " (" + dayName + ")" });
+    const addForm = !todoOff && el("form", { className: "cal-add", onsubmit: (e) => { e.preventDefault(); addTodoOn(input, calDay); } },
+      input, el("button", { type: "submit", className: "primary", textContent: "+", title: t("add"), ariaLabel: t("add") }));
+    const detail = el("div", { className: "cal-detail", role: "tabpanel" },
+      el("p", { className: "cal-head", textContent: dayName }),
+      list.length ? el("ul", { className: "cal-list" }, ...list.map((e) => el("li", {},
+        el("button", { type: "button", className: "cal-item k-" + e.kind, onclick: e.open },
+          el("i", { className: "cal-dot k-" + e.kind, ariaHidden: "true" }),
+          el("span", { textContent: e.title }),
+          e.time && el("small", { textContent: e.time })))))
+        : el("p", { className: "cal-free", textContent: t(idx === 0 ? "calFreeToday" : "calFree") }),
+      meals.length > 0 && el("p", { className: "cal-meal" },
+        el("span", { className: "cal-meal-icon", innerHTML: navIcon("idea"), ariaHidden: "true" }),
+        el("a", { href: "#plan", textContent: t("calMeal", meals.join(", ")) })),
+      addForm);
+
+    return el("div", { className: "home-cal" },
+      el("div", { className: "cal-top" },
+        el("span", { className: "home-icon", innerHTML: navIcon("cal") }),
+        el("span", { className: "home-title", textContent: t("calTitle") }),
+        el("a", { className: "cal-all", href: "#todo", textContent: t("calAll") })),
+      strip, detail);
+  }
+
+  async function addTodoOn(input, due) {
+    const title = input.value.trim();
+    if (!title) return input.focus();
+    input.value = "";
+    const user = auth.currentUser;
+    try {
+      await addDoc(todoRef, { title, kind: guessKind(title), due, time: null, who: "both", note: "", done: false,
+        createdBy: user.displayName || user.email, createdAt: serverTimestamp() });
+      toast(t("todoAdded", title));
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  // The card for each page on Start, by page id. Extra cards that aren't a page (the cooking idea)
+  // follow the pages of their category.
+  const HOME_CARDS = {
+    list() {
+      const open = openItems();
+      return shopOff ? homeCard("list", "#list", t("homeList"), null, "", t("homeOff"))
+        : homeCard("list", "#list", t("homeList"), open.length || null, t("homeToBuy"),
+          open.length ? open.slice().sort(byName).slice(0, 5).map((i) => i.name).join(", ") + (open.length > 5 ? " …" : "")
+            : t("homeListEmpty"));
+    },
+    todo() {
+      const openTodos = todos.filter((x) => !x.done);
+      const late = todos.filter(isLate).length, today = todos.filter(isToday).length;
+      const next = openTodos.filter((x) => x.due).sort((a, b) => (a.due + (a.time || "99")).localeCompare(b.due + (b.time || "99")))[0]
+        || openTodos[0];
+      const card = todoOff ? homeCard("todo", "#todo", t("homeTodo"), null, "", t("homeOff"))
+        : homeCard("todo", "#todo", t("homeTodo"), openTodos.length || null, t("homeOpen"),
+          !openTodos.length && t("homeTodoEmpty"),
+          [late && t("bannerLate", late), today && t("bannerToday", today)].filter(Boolean).join(" · "),
+          next && t("homeNext", next.title, dueLabel(next)));
+      if (late) card.classList.add("late");
+      return card;
+    },
+    book() {
+      const favs = recipes.filter((r) => r.favourite).length;
+      const cats = new Set(recipes.map((r) => (r.category || "").trim()).filter(Boolean)).size;
+      return homeCard("book", "#book", t("homeBook"), recipes.length, t("homeRecipes", recipes.length),
+        [favs && t("homeFavs", favs), cats && t("homeCats", cats)].filter(Boolean).join(" · "));
+    },
+    plan() {
+      // What's on today, and how many meals are planned for the rest of the week.
+      const todayKey = dayKey(new Date());
+      const week = planOff ? [] : weekEntries(weekOf()).filter((e) => e.date >= todayKey);
+      const todays = week.filter((e) => e.date === todayKey).map((e) => recipeOf(e)?.title || e.title);
+      return planOff ? homeCard("plan", "#plan", t("homePlan"), null, "", t("homeOff"))
+        : homeCard("plan", "#plan", t("homePlan"), week.length || null, t("homePlanned"),
+          todays.length ? t("homeToday", todays.join(", ")) : t("homePlanEmpty"));
+    },
+    idea() {
+      // A cooking idea: favourites come up twice as often.
+      if (!recipes.some((r) => r.id === ideaId)) ideaId = rollIdea();
+      const idea = recipes.find((r) => r.id === ideaId);
+      return el("div", { className: "home-card c-idea" },
+        el("span", { className: "home-icon", innerHTML: navIcon("idea") }),
+        el("span", { className: "home-body" },
+          el("span", { className: "home-title", textContent: t("homeIdea") }),
+          idea ? el("a", { className: "home-recipe", href: "#recipe/" + encodeURIComponent(idea.id), textContent: idea.title })
+            : el("small", { textContent: t("homeIdeaNone") }),
+          recipes.length > 1 && el("button", { type: "button", className: "roll", textContent: t("homeReroll"),
+            onclick: () => { ideaId = rollIdea(ideaId); renderHome(); } })));
+    },
+  };
+  const HOME_EXTRAS = { cook: ["idea"] };
+
   function renderHome() {
     if (current !== "home") return;
     const now = new Date(), h = now.getHours();
@@ -1529,52 +1765,14 @@
     $("home-hi").textContent = t("hi", greet, name);
     $("home-date").textContent = now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
 
-    // Shopping list
-    const open = openItems();
-    const shop = shopOff ? homeCard("list", "#list", t("homeList"), null, "", t("homeOff"))
-      : homeCard("list", "#list", t("homeList"), open.length || null, t("homeToBuy"),
-        open.length ? open.slice().sort(byName).slice(0, 5).map((i) => i.name).join(", ") + (open.length > 5 ? " …" : "")
-          : t("homeListEmpty"));
-
-    // To-dos
-    const openTodos = todos.filter((x) => !x.done);
-    const late = todos.filter(isLate).length, today = todos.filter(isToday).length;
-    const next = openTodos.filter((x) => x.due).sort((a, b) => (a.due + (a.time || "99")).localeCompare(b.due + (b.time || "99")))[0]
-      || openTodos[0];
-    const todo = todoOff ? homeCard("todo", "#todo", t("homeTodo"), null, "", t("homeOff"))
-      : homeCard("todo", "#todo", t("homeTodo"), openTodos.length || null, t("homeOpen"),
-        !openTodos.length && t("homeTodoEmpty"),
-        [late && t("bannerLate", late), today && t("bannerToday", today)].filter(Boolean).join(" · "),
-        next && t("homeNext", next.title, dueLabel(next)));
-    if (late) todo.classList.add("late");
-
-    // Cookbook
-    const favs = recipes.filter((r) => r.favourite).length;
-    const cats = new Set(recipes.map((r) => (r.category || "").trim()).filter(Boolean)).size;
-    const book = homeCard("book", "#book", t("homeBook"), recipes.length, t("homeRecipes", recipes.length),
-      [favs && t("homeFavs", favs), cats && t("homeCats", cats)].filter(Boolean).join(" · "));
-
-    // A cooking idea: favourites come up twice as often.
-    if (!recipes.some((r) => r.id === ideaId)) ideaId = rollIdea();
-    const idea = recipes.find((r) => r.id === ideaId);
-    const ideaBox = el("div", { className: "home-card c-idea" },
-      el("span", { className: "home-icon", innerHTML: navIcon("idea") }),
-      el("span", { className: "home-body" },
-        el("span", { className: "home-title", textContent: t("homeIdea") }),
-        idea ? el("a", { className: "home-recipe", href: "#recipe/" + encodeURIComponent(idea.id), textContent: idea.title })
-          : el("small", { textContent: t("homeIdeaNone") }),
-        recipes.length > 1 && el("button", { type: "button", className: "roll", textContent: t("homeReroll"),
-          onclick: () => { ideaId = rollIdea(ideaId); renderHome(); } })));
-
-    // Meal plan: what's on today, and how many meals are planned for the rest of the week.
-    const todayKey = dayKey(now);
-    const week = planOff ? [] : weekEntries(weekOf()).filter((e) => e.date >= todayKey);
-    const todays = week.filter((e) => e.date === todayKey).map((e) => recipeOf(e)?.title || e.title);
-    const planCard = planOff ? homeCard("plan", "#plan", t("homePlan"), null, "", t("homeOff"))
-      : homeCard("plan", "#plan", t("homePlan"), week.length || null, t("homePlanned"),
-        todays.length ? t("homeToday", todays.join(", ")) : t("homePlanEmpty"));
-
-    $("home-cards").replaceChildren(shop, planCard, todo, ideaBox, book);
+    $("home-cards").replaceChildren(calendarCard(now),
+      ...CATEGORIES.map((c) => el("section", { className: "home-cat", ariaLabel: t(catKey(c.id)) },
+        el("h2", { className: "section", style: `--c: ${c.color}` },
+          el("span", { textContent: t(catKey(c.id)) }),
+          el("small", { textContent: t(catKey(c.id) + "Desc") })),
+        el("div", { className: "home-grid" },
+          ...[...PAGES.filter((p) => p.cat === c.id).map((p) => p.id), ...(HOME_EXTRAS[c.id] || [])]
+            .map((id) => HOME_CARDS[id]?.()).filter(Boolean)))));
     if (loaded) hintInstall();
   }
 
