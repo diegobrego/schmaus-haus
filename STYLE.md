@@ -34,7 +34,7 @@ All the values below exist as CSS variables at the top of `index.html`. **Use th
 Rules:
 - On a bright colour block (tomato, periwinkle, lime, sun) text and icons are always `--on-accent` (dark), never white.
 - Lime means "chosen / on / done" (and the Kochidee card). Don't use it for anything else.
-- Each page has its colour, used on its home card's icon blob: Einkaufsliste = tomato, Wochenplan = sun, Aufgaben = periwinkle, Kochbuch = berry, Geburtstage = berry, Kochidee = lime. Each category has one too, on the blob in front of its heading: Kochen = tomato, Haushalt = periwinkle. A new page reuses one of these (pick the one least used next to it) rather than adding a new bright colour.
+- Each page has its colour, used on its home card's icon blob: Einkaufsliste = tomato, Wochenplan = sun, Aufgaben = periwinkle, Kochbuch = berry, Geburtstage = berry, Feedback = sun, Kochidee = lime. Each category has one too, on the blob in front of its heading: Kochen = tomato, Haushalt = periwinkle, Unsere App = sun. A new page reuses one of these (pick the one least used next to it) rather than adding a new bright colour.
 - Use at most two bright colours next to each other; the cream/card background does the rest.
 
 ## 3. Typography
@@ -81,8 +81,8 @@ Rules:
 
 Schmaus Haus is a website with pages, not a phone app with a fixed tab bar, so it can keep growing.
 
-- **Categories** (`CATEGORIES` in the script) group the pages: **Kochen** (Kochbuch, Wochenplan, Einkaufsliste) and **Haushalt** (Aufgaben, Geburtstage). Each has the strings `cat<Id>` and `cat<Id>Desc` and a colour. Categories only group; every page stays one tap away in the menu and on Start.
-- **Main menu** (`#tabs` in the header) is built from `PAGES` and `CATEGORIES`. On wide screens (1280px and up) it's a row of pill links in the header, with a dashed divider between categories; on phones and smaller windows the **Menü** button opens it as a drop-down with a small heading per category and an icon, a name and a one-line description per page, plus the account and sign-out.
+- **Categories** (`CATEGORIES` in the script) group the pages: **Kochen** (Kochbuch, Wochenplan, Einkaufsliste), **Haushalt** (Aufgaben, Geburtstage) and **Unsere App** (Feedback: wishes, ideas and bugs for the app). Each has the strings `cat<Id>` and `cat<Id>Desc` and a colour. Categories only group; every page stays one tap away in the menu and on Start.
+- **Main menu** (`#tabs` in the header) is built from `PAGES` and `CATEGORIES`. On wide screens (1280px and up) it's a row of pill links in the header (up to 1599px a little tighter, with Start as just its house icon), with a dashed divider between categories; on phones and smaller windows the **Menü** button opens it as a drop-down with a small heading per category and an icon, a name and a one-line description per page, plus the account and sign-out.
 - **Adding a page:** one line in `PAGES` (id, doodle icon, category, optional counter), the strings `nav<Id>` and `nav<Id>Desc` in both languages, a doodle in `NAV_ICONS`, a `view-<id>` section with its `#<id>` route, and a function in `HOME_CARDS` that builds its card on Start and sums up what matters right now. If the page has dates (birthdays, appointments), add a source to `CAL_SOURCES` so they show in the calendar strip, with a dot colour `.cal-dot.k-<kind>`.
 - **Start** (`#home`) is the front page: a greeting with the mascot, the **calendar strip** for the next seven days (a dot per task, overdue ones in red on today; tap a day to see its tasks, its meals and to add a task for that day), then the home cards grouped under their category headings. It's where you land after signing in and when you tap the logo.
 - Page content is at most 760px wide and centred. Things pinned to the bottom (add bar, pick bar, toasts) float above the content with the same outline and shadow as cards.

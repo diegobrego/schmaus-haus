@@ -683,14 +683,16 @@
     #menu-btn { display: none; }
     #tabs .nav-icon { margin-right: .35rem; }
   }
-  @media (max-width: 1439px) { #useremail { display: none; } }
-  /* Six pages: on mid-size screens the header row gets a bit tighter so everything fits. */
-  @media (min-width: 1280px) and (max-width: 1379px) {
-    #tabs { gap: .1rem; }
-    #tabs a { padding: .4rem .55rem; font-size: .9rem; }
-    #tabs .nav-icon { margin-right: .3rem; }
-    .nav-group { gap: .1rem; }
-    .nav-group::before { margin: 0 .2rem; }
+  @media (max-width: 1599px) { #useremail { display: none; } }
+  /* Seven pages: on mid-size screens the header row gets tighter and Start shows just its house, so everything fits. */
+  @media (min-width: 1280px) and (max-width: 1599px) {
+    #tabs { gap: 0; }
+    #tabs a { padding: .4rem .35rem; font-size: .85rem; }
+    #tabs .nav-icon { margin-right: .2rem; }
+    #tab-home .nav-icon { margin-right: 0; }
+    #tab-home .nav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .nav-group { gap: 0; }
+    .nav-group::before { margin: 0 .25rem; }
   }
   @media (max-width: 1279px) {
     #tabs {
@@ -866,6 +868,43 @@
   .bday:hover .bday-date { animation: wiggle .5s var(--bounce); }
   #bday-dialog .three { display: grid; grid-template-columns: .9fr 2fr 1.2fr; gap: .5rem; }
   #bday-dialog textarea { min-height: 3.5rem; }
+
+  /* Feedback: wishes, ideas and bugs for the app, newest first. */
+  .home-card.c-feedback { --c: var(--sun); }
+  .fb-tools { justify-content: flex-end; }
+  .fbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  .fb {
+    display: flex; align-items: flex-start; gap: .6rem; padding: .5rem .8rem .5rem .5rem;
+    background: var(--card); border: var(--stroke) solid var(--edge); border-radius: var(--radius); box-shadow: var(--lift) var(--lift) 0 var(--shadow);
+  }
+  .fb.done { box-shadow: none; opacity: .85; }
+  .fb .tick {
+    flex: none; width: 2.75rem; height: 2.75rem; padding: 0; display: grid; place-items: center; border-radius: 50%;
+    background: var(--card); color: var(--on-accent); box-shadow: none; font: 800 1.1rem var(--display);
+  }
+  .fb .tick:hover { transform: scale(1.08); box-shadow: none; }
+  .fb.done .tick { background: var(--lime); animation: pop .35s var(--bounce); }
+  button.fb-open {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .2rem; padding: .3rem 0; text-align: left;
+    border: none; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font-weight: 400;
+  }
+  button.fb-open:hover:not(:disabled), button.fb-open:active:not(:disabled) { transform: none; box-shadow: none; }
+  .fb-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+  .fb-title { font: 800 1.05rem/1.25 var(--display); overflow-wrap: anywhere; }
+  .fb.done .fb-title { text-decoration: line-through; color: var(--muted); }
+  .fb-text { font-size: .95rem; white-space: pre-line; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .fb-open small { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+  .fb-kind {
+    flex: none; padding: .05rem .55rem; border: var(--stroke) solid var(--edge); border-radius: var(--pill);
+    font: 700 .75rem/1.4 var(--display); background: var(--c); color: var(--on-accent);
+  }
+  .k-wish { --c: var(--berry); }
+  .k-idea { --c: var(--sun); }
+  .k-bug { --c: var(--accent); }
+  .fb-kinds { flex-wrap: wrap; margin: 0; }
+  .fb-kinds button { min-height: 44px; padding: .2rem 1rem; font-size: .95rem; }
+  #fb-dialog textarea { min-height: 6rem; }
 
   /* Notifications dialog: on/off switches (lime = on, like everything "chosen"). */
   #notify-dialog h2:focus { outline: none; }
@@ -1118,6 +1157,16 @@
     <button type="button" id="bday-csv" class="wide" data-i18n="bdayCsv" hidden>⬇ Als CSV exportieren</button>
     <p class="hint-line" id="bday-csv-hint" data-i18n="bdayCsvHint" hidden></p>
   </section>
+
+  <section id="view-feedback" hidden>
+    <div class="toolbar fb-tools">
+      <button type="button" id="fb-new" class="primary" data-i18n="fbNew">+ Wunsch aufschreiben</button>
+    </div>
+    <p id="fb-off" class="center" hidden data-i18n-html="fbOff"></p>
+    <div id="fb-empty" class="center" hidden><span class="mascot hero"></span><p data-i18n="fbEmpty"></p></div>
+    <div id="fb-groups"></div>
+    <p class="hint-line" id="fb-hint" data-i18n="fbHint" hidden></p>
+  </section>
 </main>
 
 <dialog id="todo-dialog">
@@ -1166,6 +1215,26 @@
       <button type="button" class="danger" id="b-delete" data-i18n="delete">Löschen</button>
       <span>
         <button type="button" id="b-cancel" data-i18n="cancel">Abbrechen</button>
+        <button type="submit" class="primary" data-i18n="save">Speichern</button>
+      </span>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="fb-dialog">
+  <form id="fb-form" method="dialog">
+    <h2 id="fd-head"></h2>
+    <label for="fd-title" data-i18n="fbTitle">Worum geht's?</label>
+    <input id="fd-title" required maxlength="120" autocomplete="off" enterkeyhint="next" data-i18n-placeholder="fbTitlePlaceholder">
+    <label id="fd-kind-label"><span data-i18n="fbKind">Art</span> <span class="hint" data-i18n="optional">optional</span></label>
+    <div class="todo-filter fb-kinds" id="fd-kinds" role="group" aria-labelledby="fd-kind-label"></div>
+    <label for="fd-text"><span data-i18n="fbText">Erzähl mehr</span> <span class="hint" data-i18n="optional">optional</span></label>
+    <textarea id="fd-text" maxlength="3000" data-i18n-placeholder="fbTextPlaceholder"></textarea>
+    <p class="who" id="fd-by"></p>
+    <div class="actions">
+      <button type="button" class="danger" id="fd-delete" data-i18n="delete">Löschen</button>
+      <span>
+        <button type="button" id="fd-cancel" data-i18n="cancel">Abbrechen</button>
         <button type="submit" class="primary" data-i18n="save">Speichern</button>
       </span>
     </div>
@@ -1294,6 +1363,7 @@
   const planRef = collection(db, "mealPlan");
   const todoRef = collection(db, "todos");
   const bdayRef = collection(db, "birthdays");
+  const fbRef = collection(db, "feedback");
 
   // ---------- language ----------
   // German is the default. Every text the app shows must exist in both languages here.
@@ -1364,6 +1434,22 @@
       bdayName: "Wer?", bdayNamePlaceholder: "z. B. Oma Hilde", bdayDay: "Tag", bdayMonth: "Monat", bdayYear: "Jahr",
       bdayNotePlaceholder: "Geschenkidee, Lieblingskuchen…",
       bdayEmpty: "Noch keine Geburtstage. Trag den ersten ein, dann vergessen wir keinen mehr! 🎂",
+      navFeedback: "Feedback", navFeedbackDesc: "Wünsche und Ideen für die App",
+      catApp: "Unsere App", catAppDesc: "Wünsche, Ideen, Fehler",
+      homeFeedback: "Feedback", homeFbOpen: "offen", homeFbEmpty: "Noch keine Wünsche. Was fehlt euch?",
+      homeFbNewest: (x, by) => `Neu: ${x}` + (by ? ` (${by})` : ""), fbCount: (n) => `${n} offen`,
+      fbNew: "+ Wunsch aufschreiben", fbAdd: "Neuer Wunsch", fbEdit: "Wunsch",
+      fbTitle: "Worum geht's?", fbTitlePlaceholder: "z. B. Vorratsliste für den Keller",
+      fbKind: "Art", fbKinds: { wish: "Wunsch", idea: "Idee", bug: "Fehler" },
+      fbText: "Erzähl mehr", fbTextPlaceholder: "Was soll die App können? Was nervt? Wo hakt es?",
+      fbGroups: { open: "Offen", done: "Erledigt" },
+      fbEmpty: "Noch keine Wünsche. Was fehlt euch im Schmaus Haus? Schreib's auf! 💡",
+      fbAllDone: "Alles erledigt. Wunschlos glücklich! 🎉",
+      fbHint: "Neue Wünsche stehen oben. Tippe auf den Kreis, wenn etwas umgesetzt ist.",
+      fbTick: "Als erledigt markieren", fbUntick: "Wieder öffnen", fbAdded: "Danke! Dein Wunsch ist notiert. 💌",
+      fbDoneBy: (by) => by ? `erledigt von ${by}` : "erledigt",
+      fbOff: "Das Feedback ist in der Datenbank noch nicht freigeschaltet. Füge die <code>feedback</code>-Zeilen zu deinen Firestore-Regeln hinzu (siehe README) und lade neu.",
+      confirmDeleteFb: (x) => `„${x}“ löschen?`,
       notifyBtn: "🔔 Benachrichtigungen", notifyTitle: "Benachrichtigungen",
       notifyIntro: "Schmaus Haus kann dir aufs Handy schreiben, auch wenn die App zu ist. Alles ist aus, bis du es hier einschaltest, und gilt nur für dieses Gerät.",
       notifyDevice: "Auf diesem Gerät", notifyDeviceOff: "Aus. Du bekommst keine Benachrichtigungen.",
@@ -1506,6 +1592,22 @@
       bdayName: "Who?", bdayNamePlaceholder: "e.g. Grandma Hilde", bdayDay: "Day", bdayMonth: "Month", bdayYear: "Year",
       bdayNotePlaceholder: "Gift idea, favourite cake…",
       bdayEmpty: "No birthdays yet. Add the first one and we'll never forget one again! 🎂",
+      navFeedback: "Feedback", navFeedbackDesc: "Wishes and ideas for the app",
+      catApp: "Our app", catAppDesc: "Wishes, ideas, bugs",
+      homeFeedback: "Feedback", homeFbOpen: "open", homeFbEmpty: "No wishes yet. What are you missing?",
+      homeFbNewest: (x, by) => `Latest: ${x}` + (by ? ` (${by})` : ""), fbCount: (n) => `${n} open`,
+      fbNew: "+ Write down a wish", fbAdd: "New wish", fbEdit: "Wish",
+      fbTitle: "What's it about?", fbTitlePlaceholder: "e.g. a pantry list for the cellar",
+      fbKind: "Type", fbKinds: { wish: "Wish", idea: "Idea", bug: "Bug" },
+      fbText: "Tell me more", fbTextPlaceholder: "What should the app do? What's annoying? What's broken?",
+      fbGroups: { open: "Open", done: "Done" },
+      fbEmpty: "No wishes yet. What's missing in Schmaus Haus? Write it down! 💡",
+      fbAllDone: "All done. Nothing left to wish for! 🎉",
+      fbHint: "New wishes are on top. Tap the circle once something is done.",
+      fbTick: "Mark as done", fbUntick: "Reopen", fbAdded: "Thanks! Your wish is noted. 💌",
+      fbDoneBy: (by) => by ? `done by ${by}` : "done",
+      fbOff: "Feedback isn't switched on in the database yet. Add the <code>feedback</code> lines to your Firestore rules (see README), then reload.",
+      confirmDeleteFb: (x) => `Delete "${x}"?`,
       notifyBtn: "🔔 Notifications", notifyTitle: "Notifications",
       notifyIntro: "Schmaus Haus can message your phone, even when the app is closed. Everything is off until you switch it on here, and it only applies to this device.",
       notifyDevice: "On this device", notifyDeviceOff: "Off. You won't get any notifications.",
@@ -1601,7 +1703,7 @@
   }
 
   const FIELDS = ["title", "category", "servings", "time", "ingredients", "steps", "notes", "url"];
-  const VIEWS = ["loading", "signedout", "denied", "home", "book", "recipe", "form", "list", "pick", "plan", "todo", "bday"];
+  const VIEWS = ["loading", "signedout", "denied", "home", "book", "recipe", "form", "list", "pick", "plan", "todo", "bday", "feedback"];
   const OTHER = t("other");
   const FAVS = t("favs");
 
@@ -1614,6 +1716,8 @@
   let todoOff = false;    // true while the database rules don't allow the to-do list yet
   let bdays = [];         // shared birthdays
   let bdayOff = false;    // true while the database rules don't allow the birthdays yet
+  let feedback = [];      // shared wishes, ideas and bugs for the app
+  let fbOff = false;      // true while the database rules don't allow the feedback yet
   let stopListening = [];
   let loaded = false;
   let tagFilter = new Set();  // cookbook filter: lower-case tag keys
@@ -1750,6 +1854,9 @@
     } else if (page === "bday") {
       show("bday");
       renderBdays();
+    } else if (page === "feedback") {
+      show("feedback");
+      renderFeedback();
     } else if (page === "book") {
       show("book");
     } else {
@@ -1796,6 +1903,7 @@
     todo: '<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/><path d="m8.5 12.3 2.4 2.4 4.6-5"/>',
     plan: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8 14.5h3M8 17h5.5"/>',
     bday: '<path d="M3.5 20h17"/><path d="M5.5 20v-6.5c0-1.1.9-2 2-2h9c1.1 0 2 .9 2 2V20"/><path d="M5.5 15.5c1.1.9 2.2.9 3.2 0s2.2-.9 3.3 0 2.2.9 3.3 0 2.1-.9 3.2 0"/><path d="M9 11.5V9M15 11.5V9"/><path d="M9 4.5c-.7.8-.9 1.6 0 2.3.8-.7.7-1.5 0-2.3zM15 4.5c-.7.8-.9 1.6 0 2.3.8-.7.7-1.5 0-2.3z"/>',
+    feedback: '<path d="M4.5 6.5c0-1.1.9-2 2-2h11c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2H11l-4 3.5v-3.5h-.5c-1.1 0-2-.9-2-2z"/><path d="M12 13.3c-1.6-1.2-3-2.2-3-3.6 0-.9.7-1.6 1.5-1.6.7 0 1.2.4 1.5 1 .3-.6.8-1 1.5-1 .8 0 1.5.7 1.5 1.6 0 1.4-1.4 2.4-3 3.6z"/>',
     menu: '<path d="M4.5 7h15M4.5 12h11M4.5 17h13"/>',
     bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5c.5.7 1.2 1 2 1s1.5-.3 2-1"/><path d="M12 3.5v2"/>',
     idea: '<path d="M4.5 11h15v2.5c0 3.6-2.9 6.5-6.5 6.5h-2c-3.6 0-6.5-2.9-6.5-6.5z"/><path d="M3 11h18"/><path d="M9 7.5c-.7-1 .7-2 0-3M12.5 7.5c-.7-1 .7-2 0-3M16 7.5c-.7-1 .7-2 0-3"/>',
@@ -1809,6 +1917,7 @@
   const CATEGORIES = [
     { id: "cook", color: "var(--accent)" },
     { id: "house", color: "var(--accent-2)" },
+    { id: "app", color: "var(--sun)" },
   ];
   // Every page of the site. A new page = one line here (with its category), plus its strings, its view
   // and a card in HOME_CARDS. Pages without a category (Start) sit on their own at the top.
@@ -1819,6 +1928,7 @@
     { id: "list", icon: "list", cat: "cook", count: "list-count" },
     { id: "todo", icon: "todo", cat: "house", count: "todo-count" },
     { id: "bday", icon: "bday", cat: "house", count: "bday-count" },
+    { id: "feedback", icon: "feedback", cat: "app", count: "fb-count" },
   ];
   const navKey = (id) => "nav" + id[0].toUpperCase() + id.slice(1);
   const catKey = (id) => "cat" + id[0].toUpperCase() + id.slice(1);
@@ -2009,6 +2119,13 @@
         ...coming.filter((b) => b.days === 0).map((b) => t("bdayNow", b.name)),
         nextB && t("homeBdayNext", bdaySummary(nextB)));
   };
+  HOME_CARDS.feedback = () => {
+    // How many wishes are open, and the newest one.
+    const open = feedback.filter((f) => !f.done).sort(newestFirst);
+    return fbOff ? homeCard("feedback", "#feedback", t("homeFeedback"), null, "", t("homeOff"))
+      : homeCard("feedback", "#feedback", t("homeFeedback"), open.length || null, t("homeFbOpen"),
+        open.length ? t("homeFbNewest", open[0].title, firstName(open[0].createdBy)) : t("homeFbEmpty"));
+  };
   const HOME_EXTRAS = { cook: ["idea"] };
 
   function renderHome() {
@@ -2120,6 +2237,7 @@
     plan = [];
     todos = [];
     bdays = [];
+    feedback = [];
     loaded = false;
     openId = editingId = null;
 
@@ -2195,6 +2313,17 @@
       bdayOff = err.code === "permission-denied";
       if (!bdayOff) showError(err);
       renderBdays();
+    }));
+
+    // Live view of the shared feedback, so a new wish shows up on the other phone right away.
+    stopListening.push(onSnapshot(fbRef, (snap) => {
+      fbOff = false;
+      feedback = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+      renderFeedback();
+    }, (err) => {
+      fbOff = err.code === "permission-denied";
+      if (!fbOff) showError(err);
+      renderFeedback();
     }));
   });
 
@@ -4087,6 +4216,130 @@
 
   // Ages and "in n days" change at midnight.
   setInterval(() => bdays.length && renderBdays(), 60 * 1000);
+
+  // ---------- feedback ----------
+  // Shared in "feedback": a short title, an optional text and type (wish, idea, bug), who wrote it and when,
+  // and done / doneBy / doneAt once it's been taken care of. Open ones first, newest on top.
+
+  const FB_KINDS = ["wish", "idea", "bug"];
+  const firstName = (x) => String(x || "").split(/[\s@]/)[0];
+  const newestFirst = (a, b) => millis(b.createdAt) - millis(a.createdAt);
+  function fbWhen(ts) {
+    const d = ts?.toDate?.();
+    if (!d) return "";
+    const days = Math.round((parseYmd(ymd(new Date())) - parseYmd(ymd(d))) / 86400000);
+    if (days === 0) return t("today");
+    return d.toLocaleDateString(locale(), { day: "numeric", month: "short",
+      ...(d.getFullYear() !== new Date().getFullYear() && { year: "numeric" }) });
+  }
+
+  function renderFeedback() {
+    const open = feedback.filter((f) => !f.done).sort(newestFirst);
+    $("fb-count").textContent = open.length || "";
+    $("fb-count").title = open.length ? t("fbCount", open.length) : "";
+    renderHome();
+    if (current !== "feedback") return;
+
+    const done = feedback.filter((f) => f.done).sort((a, b) => millis(b.doneAt) - millis(a.doneAt));
+    $("fb-off").hidden = !fbOff;
+    $("fb-empty").hidden = fbOff || feedback.length > 0;
+    $("fb-hint").hidden = !open.length;
+    const names = t("fbGroups");
+    $("fb-groups").replaceChildren(...[
+      !open.length && done.length > 0 && el("p", { className: "center", textContent: t("fbAllDone") }),
+      ...[["open", open], ["done", done]].filter(([, list]) => list.length).map(([k, list]) => el("div", {},
+        el("h2", { className: "section", textContent: names[k] }),
+        el("ul", { className: "fbs" }, ...list.map(fbRow)))),
+    ].filter(Boolean));
+  }
+
+  function fbRow(f) {
+    const kind = FB_KINDS.includes(f.kind) ? f.kind : null;
+    const meta = [firstName(f.createdBy), fbWhen(f.createdAt), f.done && t("fbDoneBy", firstName(f.doneBy))].filter(Boolean).join(" · ");
+    return el("li", { className: "fb" + (f.done ? " done" : "") },
+      el("button", { type: "button", className: "tick", textContent: f.done ? "✓" : "",
+        title: t(f.done ? "fbUntick" : "fbTick"), ariaLabel: t(f.done ? "fbUntick" : "fbTick"), onclick: () => setFbDone(f, !f.done) }),
+      el("button", { type: "button", className: "fb-open", onclick: () => openFb(f.id) },
+        el("span", { className: "fb-head" },
+          kind && el("span", { className: "fb-kind k-" + kind, textContent: t("fbKinds")[kind] }),
+          el("span", { className: "fb-title", textContent: f.title })),
+        f.text && el("span", { className: "fb-text", textContent: f.text }),
+        el("small", { textContent: meta })));
+  }
+
+  async function setFbDone(f, done) {
+    const user = auth.currentUser;
+    try {
+      await updateDoc(doc(db, "feedback", f.id), { done,
+        doneBy: done ? user.displayName || user.email : null, doneAt: done ? serverTimestamp() : null });
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  // ---------- one wish (dialog, for adding and editing) ----------
+
+  const fbDialog = $("fb-dialog");
+  let fbId = null;       // null while adding a new one
+  let fbKind = null;     // the type picked in the dialog; null = none
+  function renderFbKinds() {
+    $("fd-kinds").replaceChildren(...FB_KINDS.map((k) => el("button", { type: "button", textContent: t("fbKinds")[k],
+      ariaPressed: String(fbKind === k), onclick: () => { fbKind = fbKind === k ? null : k; renderFbKinds(); } })));
+  }
+
+  function openFb(id = null) {
+    const f = id && feedback.find((x) => x.id === id);
+    if (id && !f) return;
+    fbId = f ? id : null;
+    fbKind = FB_KINDS.includes(f?.kind) ? f.kind : null;
+    $("fd-head").textContent = t(f ? "fbEdit" : "fbAdd");
+    $("fd-title").value = f?.title || "";
+    $("fd-text").value = f?.text || "";
+    renderFbKinds();
+    $("fd-delete").hidden = !f;
+    const when = f?.createdAt?.toDate?.();
+    $("fd-by").textContent = f?.createdBy ? t("addedByOn", f.createdBy, when && fmtDate(when)) : "";
+    history.pushState({ dialog: true }, "", location.hash);
+    fbDialog.showModal();
+    if (!f) $("fd-title").focus();
+  }
+
+  function closeFb() {
+    if (!fbDialog.open) return;
+    fbDialog.close();
+    if (history.state?.dialog) history.back();
+  }
+  window.addEventListener("popstate", () => fbDialog.open && fbDialog.close());
+  fbDialog.addEventListener("cancel", (e) => { e.preventDefault(); closeFb(); });
+  $("fd-cancel").onclick = closeFb;
+  $("fb-new").onclick = () => openFb();
+
+  $("fd-delete").onclick = async () => {
+    const f = feedback.find((x) => x.id === fbId);
+    if (!f || !confirm(t("confirmDeleteFb", f.title))) return;
+    closeFb();
+    try { await deleteDoc(doc(db, "feedback", f.id)); } catch (err) { showError(err); }
+  };
+
+  $("fb-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const title = $("fd-title").value.trim();
+    if (!title) return;
+    const id = fbId;
+    const user = auth.currentUser;
+    const by = user.displayName || user.email;
+    const data = { title, text: $("fd-text").value.trim(), kind: fbKind };
+    closeFb();
+    try {
+      if (id) await updateDoc(doc(db, "feedback", id), { ...data, updatedBy: by, updatedAt: serverTimestamp() });
+      else {
+        await addDoc(fbRef, { ...data, done: false, createdBy: by, createdAt: serverTimestamp() });
+        toast(t("fbAdded"));
+      }
+    } catch (err) {
+      showError(err);
+    }
+  };
 
   // ---------- push notifications ----------
   // Each phone decides for itself, in Menü → Benachrichtigungen. Nothing is on until someone switches it on:

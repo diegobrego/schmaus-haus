@@ -58,9 +58,9 @@ Then paste the file into **Firestore Database → Rules** and click **Publish**.
 
 Favourites are stored on the recipe itself (`favourite: true`), so they need no rule change, unless your recipes block limits which fields a recipe may have.
 
-## Switching on the meal plan, the to-do list and the birthdays
+## Switching on the meal plan, the to-do list, the birthdays and the feedback
 
-The weekly meal plan (🗓 Wochenplan) uses the collection `mealPlan`, the shared to-do list (appointments, repairs, paperwork) uses `todos` and the birthdays (🎂 Geburtstage) use `birthdays`. Add a block for each next to the others in `firestore.rules`, with the **same condition** as your recipes block. The whole file then looks like this (put your own emails in, in lowercase):
+The weekly meal plan (🗓 Wochenplan) uses the collection `mealPlan`, the shared to-do list (appointments, repairs, paperwork) uses `todos`, the birthdays (🎂 Geburtstage) use `birthdays` and the feedback page (wishes, ideas and bugs for the app) uses `feedback`. Add a block for each next to the others in `firestore.rules`, with the **same condition** as your recipes block. The whole file then looks like this (put your own emails in, in lowercase):
 
 ```
 rules_version = '2';
@@ -96,6 +96,10 @@ service cloud.firestore {
       allow read, write: if isGuest();
     }
 
+    match /feedback/{entryId} {
+      allow read, write: if isGuest();
+    }
+
     // Push notifications: each phone may only see and change its own entry.
     match /notifyDevices/{deviceId} {
       allow read: if isGuest() && (resource == null || resource.data.uid == request.auth.uid);
@@ -108,7 +112,7 @@ service cloud.firestore {
 }
 ```
 
-Paste it into **Firestore Database → Rules** and click **Publish**. Until then the rest of the app works as before, and the meal plan, to-do and birthday pages say they aren't switched on yet.
+Paste it into **Firestore Database → Rules** and click **Publish**. Until then the rest of the app works as before, and the meal plan, to-do, birthday and feedback pages say they aren't switched on yet.
 
 Who a task can be for (Diego, Anna or both) is set in `PEOPLE` near the top of the to-do section in `index.html`.
 
