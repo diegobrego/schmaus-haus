@@ -1407,6 +1407,9 @@
       scanNothing: "Auf dem Foto konnte ich keinen Text finden. Versuch es mit mehr Licht und gerade von oben.",
       scanFailed: "Das Scannen hat nicht geklappt. Bist du online? Die Texterkennung wird beim ersten Mal geladen.",
       fetching: "Hole das Rezept…", fetchDone: "Rezept übernommen! Schau kurz drüber und speichere dann.",
+      translating: "Übersetze ins Deutsche…", originalTitle: (title) => `Originaltitel: ${title}`,
+      translatedDone: "Rezept übernommen und ins Deutsche übersetzt. Bitte Mengen und Einheiten kurz prüfen.",
+      translateFailed: "Rezept übernommen, aber die Übersetzung hat gerade nicht geklappt. Es steht in der Originalsprache drin.",
       fetchNoRecipe: "Auf der Seite habe ich kein Rezept gefunden. Der Link bleibt aber gespeichert, den Rest kannst du selbst eintragen.",
       fetchFailed: "Die Seite ließ sich gerade nicht laden. Der Link bleibt gespeichert. Später nochmal versuchen?",
       badLink: "Das sieht nicht nach einem Link aus. Er sollte mit https:// anfangen.",
@@ -1546,6 +1549,9 @@
       scanNothing: "I couldn't find any text in that photo. Try more light and shoot straight from above.",
       scanFailed: "Scanning didn't work. Are you online? Text recognition is downloaded the first time.",
       fetching: "Fetching the recipe…", fetchDone: "Recipe imported! Have a quick look, then save.",
+      translating: "Translating into German…", originalTitle: (title) => `Original title: ${title}`,
+      translatedDone: "Recipe imported and translated into German. Please check the amounts and units.",
+      translateFailed: "Recipe imported, but the translation didn't work just now. It's in the original language.",
       fetchNoRecipe: "I couldn't find a recipe on that page. The link is kept, and you can fill in the rest yourself.",
       fetchFailed: "That page wouldn't load just now. The link is kept. Try again later?",
       badLink: "That doesn't look like a link. It should start with https://.",
@@ -2585,8 +2591,7 @@
       const found = parseScan(texts.join("\n\n"));
       found.tags = suggestTags(found.title);
       if (!found.ingredients && !found.steps && !found.title) importStatus(t("scanNothing"), true);
-      else if (fillForm(found)) imported(t("scanDone"));
-      else importStatus("");
+      else await fillTranslated(found, "scanDone");
     } catch (err) {
       console.error(err);
       importStatus(t("scanFailed"), true);
@@ -2820,6 +2825,104 @@
     };
   }
 
+  // --- Imports in another language come out in German (item names and the shopping list are German).
+  // First choice is the browser's own on-device translator (Chrome on the computer). Otherwise the
+  // text goes to Google Translate's free web endpoint, and as a last resort to MyMemory. Only the
+  // recipe text is sent, never your account. The original title is kept in the notes.
+  const DE_WORDS = /\b(und|der|die|das|mit|für|den|dem|ein|eine|oder|zum|zur|auf|bei|nach|etwas|prise|esslöffel|teelöffel|backofen|zutaten)\b/gi;
+  const EN_WORDS = /\b(and|the|with|of|for|to|into|until|or|cups?|tbsp|tsp|tablespoons?|teaspoons?|ounces?|oz|lbs?|pounds?|oven|preheat|minutes|bake|stir|add)\b/gi;
+  // "de", "en", or "?" for anything else (French, too short to tell…).
+  function guessLanguage(text) {
+    const de = (text.match(DE_WORDS) || []).length, en = (text.match(EN_WORDS) || []).length;
+    return de > 0 && de >= en ? "de" : en > de ? "en" : "?";
+  }
+
+  // Pieces of at most `max` characters, cut between lines.
+  function chunks(text, max) {
+    const out = [""];
+    for (const line of text.split("\n")) {
+      const last = out[out.length - 1];
+      if (last && (last + "\n" + line).length > max) out.push(line);
+      else out[out.length - 1] = last ? last + "\n" + line : line;
+    }
+    return out;
+  }
+
+  async function viaBrowser(text) {
+    if (!("Translator" in self)) throw new Error("no on-device translator");
+    // Only when the language pack is already on the device; a first download can take minutes.
+    const langs = { sourceLanguage: "en", targetLanguage: "de" };
+    const ready = await Promise.race([Translator.availability(langs), new Promise((ok) => setTimeout(ok, 3000, "slow"))]);
+    if (ready !== "available") throw new Error("on-device translator " + ready);
+    const tr = await Translator.create(langs);
+    const out = [];
+    for (const line of text.split("\n")) out.push(line.trim() && line !== "⁂" ? await tr.translate(line) : line);
+    return out.join("\n");
+  }
+  async function viaGoogle(text) {
+    const out = [];
+    for (const part of chunks(text, 1500)) {
+      const res = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=de&dt=t&q=" + encodeURIComponent(part),
+        { credentials: "omit", signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw new Error("google " + res.status);
+      out.push((await res.json())[0].map((x) => x[0]).join(""));
+    }
+    return out.join("\n");
+  }
+  async function viaMyMemory(text) {
+    const out = [];
+    for (const part of chunks(text, 450)) {
+      const res = await fetch("https://api.mymemory.translated.net/get?langpair=en|de&q=" + encodeURIComponent(part),
+        { credentials: "omit", signal: AbortSignal.timeout(15000) });
+      const data = await res.json();
+      if (data.responseStatus !== 200) throw new Error("mymemory " + data.responseStatus);
+      out.push(new DOMParser().parseFromString(data.responseData.translatedText, "text/html").body.textContent);
+    }
+    return out.join("\n");
+  }
+
+  // "350°F" -> "175 °C" (rounded to 5), so the oven setting makes sense here.
+  const celsius = (text) => text.replace(/(\d{3})\s*°?\s*(?:F\b|Fahrenheit)/gi, (_, f) => `${Math.round((f - 32) * 5 / 9 / 5) * 5} °C`);
+
+  const TRANSLATED = ["title", "category", "ingredients", "steps", "notes"];
+  // Resolves with the German recipe, or the untouched one (and translated: false) when it was German already.
+  async function toGerman(found) {
+    const fields = TRANSLATED.filter((k) => found[k]);
+    const lang = guessLanguage(fields.map((k) => found[k]).join("\n"));
+    if (!fields.length || lang === "de") return { found, translated: false };
+    importStatus(t("translating"));
+    // One text for all fields, so it needs as few requests as possible; "⁂" lines keep the fields apart.
+    const SEP = "\n⁂\n";
+    const text = fields.map((k) => found[k]).join(SEP);
+    let german = null;
+    // The on-device translator and MyMemory need to be told the language; Google works it out itself.
+    for (const way of lang === "en" ? [viaBrowser, viaGoogle, viaMyMemory] : [viaGoogle]) {
+      try {
+        german = await Promise.race([way(text), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 20000))]);
+        if (german.split(/\n?⁂\n?/).length === fields.length) break;
+        german = null;
+      } catch (err) {
+        console.warn("translate:", err.message);
+      }
+    }
+    if (!german) throw new Error("translate");
+    const parts = german.split(/\n?⁂\n?/);
+    const out = { ...found };
+    if (parts.every((p, i) => p.trim() === found[fields[i]].trim())) return { found, translated: false };  // was German after all
+    fields.forEach((k, i) => (out[k] = celsius(parts[i].trim())));
+    if (found.title && out.title !== found.title) out.notes = [out.notes, t("originalTitle", found.title)].filter(Boolean).join("\n");
+    out.tags = [...new Set([...(found.tags || []), ...suggestTags(out.title)])];
+    return { found: out, translated: true };
+  }
+
+  // Translates if needed, then fills the form. A failed translation still fills in the original.
+  async function fillTranslated(found, doneKey) {
+    let result = { found, translated: false }, failed = false;
+    try { result = await toGerman(found); } catch { failed = true; }
+    if (!fillForm(result.found)) return importStatus("");
+    imported(failed ? t("translateFailed") : result.translated ? t("translatedDone") : t(doneKey));
+  }
+
   $("import-form").onsubmit = async (e) => {
     e.preventDefault();
     const url = normUrl($("imp-url").value);
@@ -2828,8 +2931,7 @@
     setBusy(true);
     importStatus(t("fetching"));
     try {
-      if (fillForm(await fetchRecipe(url))) imported(t("fetchDone"));
-      else importStatus("");
+      await fillTranslated(await fetchRecipe(url), "fetchDone");
     } catch (err) {
       console.error(err);
       importStatus(t(err.message === "norecipe" ? "fetchNoRecipe" : "fetchFailed"), true);
