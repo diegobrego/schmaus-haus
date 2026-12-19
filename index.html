@@ -160,6 +160,33 @@
   form label { display: block; margin: 1rem 0 .35rem; font-weight: 600; font-size: .9rem; }
   form .hint { font-weight: 400; color: var(--muted); }
   .row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: .75rem; }
+  /* Scan a photo or bring a recipe in from a link, at the top of the recipe form */
+  .import-card {
+    margin: 1rem 0 .5rem; padding: 1rem; background: var(--soft-2);
+    border: var(--stroke) solid var(--edge); border-radius: var(--radius); box-shadow: var(--lift) var(--lift) 0 var(--shadow);
+  }
+  .import-card h3 { margin: 0 0 .25rem; }
+  .import-card > .hint { margin: 0 0 .75rem; font-size: .9rem; }
+  .import-card .toolbar { margin: 0; }
+  .import-card .toolbar input { flex: 1; min-width: 0; }
+  form label.scan-btn {
+    display: inline-flex; align-items: center; gap: .5rem; margin: 0; min-height: 44px; padding: .45rem 1.1rem .45rem .6rem;
+    cursor: pointer; font-size: 1rem; font-weight: 700; color: var(--on-accent); background: var(--berry);
+    border: var(--stroke) solid var(--edge); border-radius: var(--pill); box-shadow: var(--lift) var(--lift) 0 var(--shadow);
+    transition: transform var(--quick) var(--bounce), box-shadow var(--quick) var(--bounce);
+  }
+  form label.scan-btn:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--lift) + 1px) calc(var(--lift) + 1px) 0 var(--shadow); }
+  form label.scan-btn:active { transform: translate(var(--lift), var(--lift)); box-shadow: 0 0 0 var(--shadow); }
+  form label.scan-btn:focus-within { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+  form label.scan-btn { position: relative; }
+  .scan-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .import-card.busy label.scan-btn { opacity: .6; pointer-events: none; }
+  .tool-icon { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; }
+  .tool-icon svg { width: 1.5rem; height: 1.5rem; }
+  .import-status { margin: .75rem 0 0; font-size: .9rem; font-weight: 600; color: var(--ink); }
+  .import-status.bad { color: var(--danger); }
+  .source { margin: .75rem 0 0; font-size: .9rem; }
+  .source a { color: var(--ink); font-weight: 700; text-decoration: underline 3px var(--berry); text-underline-offset: 3px; overflow-wrap: anywhere; }
   @media (max-width: 560px) {
     .row { grid-template-columns: 1fr 1fr; }
     .row > :first-child { grid-column: 1 / -1; }
@@ -774,6 +801,20 @@
   <section id="view-form" hidden>
     <form id="form">
       <h2 id="form-title">New recipe</h2>
+      <div class="import-card">
+        <h3 class="section" data-i18n="importTitle">Rezept übernehmen</h3>
+        <p class="hint" data-i18n="importHint">Foto scannen oder Link einfügen. Danach kannst du alles in Ruhe anpassen.</p>
+        <label class="scan-btn" for="f-photo">
+          <span class="tool-icon" id="scan-icon"></span><span data-i18n="scanPhoto">Foto scannen</span>
+          <input type="file" id="f-photo" accept="image/*" multiple>
+        </label>
+        <label for="f-url"><span data-i18n="recipeLink">Link zum Rezept</span> <span class="hint" data-i18n="optional">optional</span></label>
+        <div class="toolbar">
+          <input id="f-url" name="url" type="text" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="2000" autocomplete="off" placeholder="https://…" data-i18n-placeholder="linkPlaceholder">
+          <button type="button" id="f-fetch" data-i18n="fetchRecipe">Holen</button>
+        </div>
+        <p id="import-status" class="import-status" role="status" hidden></p>
+      </div>
       <div class="row">
         <div><label for="f-title" data-i18n="name">Name</label><input id="f-title" name="title" required maxlength="200"></div>
         <div><label for="f-servings" data-i18n="serves">Serves</label><input id="f-servings" name="servings" placeholder="4"></div>
@@ -1010,6 +1051,18 @@
       homeBook: "Kochbuch", homeRecipes: (n) => n === 1 ? "Rezept" : "Rezepte",
       homeFavs: (n) => `${n} ${n === 1 ? "Favorit" : "Favoriten"}`, homeCats: (n) => `${n} ${n === 1 ? "Kategorie" : "Kategorien"}`,
       homeIdea: "Kochidee für heute", homeIdeaNone: "Leg ein Rezept an, dann schlage ich dir hier etwas vor.",
+      importTitle: "Rezept übernehmen", importHint: "Foto scannen oder Link einfügen. Danach kannst du alles in Ruhe anpassen.",
+      scanPhoto: "Foto scannen", recipeLink: "Link zum Rezept", linkPlaceholder: "https://…",
+      fetchRecipe: "Holen", scanLoading: "Lade die Texterkennung (nur beim ersten Mal etwas länger)…",
+      scanReading: (pct, i, n) => n > 1 ? `Lese Foto ${i} von ${n}… ${pct} %` : `Lese den Text… ${pct} %`,
+      scanDone: "Fertig! Schau alles kurz durch, korrigiere Tippfehler und speichere dann.",
+      scanNothing: "Auf dem Foto konnte ich keinen Text finden. Versuch es mit mehr Licht und gerade von oben.",
+      scanFailed: "Das Scannen hat nicht geklappt. Bist du online? Die Texterkennung wird beim ersten Mal geladen.",
+      fetching: "Hole das Rezept…", fetchDone: "Rezept übernommen! Schau kurz drüber und speichere dann.",
+      fetchNoRecipe: "Auf der Seite habe ich kein Rezept gefunden. Der Link bleibt aber gespeichert, den Rest kannst du selbst eintragen.",
+      fetchFailed: "Die Seite ließ sich gerade nicht laden. Der Link bleibt gespeichert. Später nochmal versuchen?",
+      badLink: "Das sieht nicht nach einem Link aus. Er sollte mit https:// anfangen.",
+      replaceFields: "Die schon ausgefüllten Felder ersetzen?", source: "Quelle",
       homeReroll: "🎲 Andere Idee", homeOff: "Noch nicht freigeschaltet",
       tabTodo: "✅ Aufgaben", todoPlaceholder: "Neue Aufgabe, z. B. Zahnarzttermin ausmachen",
       todoOff: "Die Aufgabenliste ist in der Datenbank noch nicht freigeschaltet. Füge die <code>todos</code>-Zeilen zu deinen Firestore-Regeln hinzu (siehe README) und lade neu.",
@@ -1093,6 +1146,18 @@
       homeBook: "Cookbook", homeRecipes: (n) => n === 1 ? "recipe" : "recipes",
       homeFavs: (n) => `${n} ${n === 1 ? "favourite" : "favourites"}`, homeCats: (n) => `${n} ${n === 1 ? "category" : "categories"}`,
       homeIdea: "Cooking idea for today", homeIdeaNone: "Add a recipe and I'll suggest something here.",
+      importTitle: "Bring in a recipe", importHint: "Scan a photo or paste a link. You can tweak everything afterwards.",
+      scanPhoto: "Scan a photo", recipeLink: "Link to the recipe", linkPlaceholder: "https://…",
+      fetchRecipe: "Fetch", scanLoading: "Loading text recognition (takes a bit longer the first time)…",
+      scanReading: (pct, i, n) => n > 1 ? `Reading photo ${i} of ${n}… ${pct}%` : `Reading the text… ${pct}%`,
+      scanDone: "Done! Have a quick look, fix any typos, then save.",
+      scanNothing: "I couldn't find any text in that photo. Try more light and shoot straight from above.",
+      scanFailed: "Scanning didn't work. Are you online? Text recognition is downloaded the first time.",
+      fetching: "Fetching the recipe…", fetchDone: "Recipe imported! Have a quick look, then save.",
+      fetchNoRecipe: "I couldn't find a recipe on that page. The link is kept, and you can fill in the rest yourself.",
+      fetchFailed: "That page wouldn't load just now. The link is kept. Try again later?",
+      badLink: "That doesn't look like a link. It should start with https://.",
+      replaceFields: "Replace the fields you've already filled in?", source: "Source",
       homeReroll: "🎲 Another idea", homeOff: "Not switched on yet",
       tabTodo: "✅ To-dos", todoPlaceholder: "New task, e.g. book the dentist",
       todoOff: "The to-do list isn't switched on in the database yet. Add the <code>todos</code> lines to your Firestore rules (see README), then reload.",
@@ -1133,7 +1198,7 @@
     if (node.hasAttribute("aria-label")) node.ariaLabel = node.placeholder;
   }
 
-  const FIELDS = ["title", "category", "servings", "time", "ingredients", "steps", "notes"];
+  const FIELDS = ["title", "category", "servings", "time", "ingredients", "steps", "notes", "url"];
   const VIEWS = ["loading", "signedout", "denied", "home", "book", "recipe", "form", "list", "pick", "plan", "todo"];
   const OTHER = t("other");
   const FAVS = t("favs");
@@ -1599,6 +1664,7 @@
     const ingredients = lines(r.ingredients);
     const steps = lines(r.steps);
     const notes = (r.notes || "").trim();
+    const link = normUrl(r.url);
     const by = r.updatedBy || r.createdBy;
     $("fav").ariaPressed = String(!!r.favourite);
     $("fav").textContent = (r.favourite ? "♥ " : "♡ ") + t("favourite");
@@ -1607,6 +1673,8 @@
     $("recipe-body").replaceChildren(...[
       el("h2", { textContent: r.title }),
       facts.length && el("div", { className: "facts" }, ...facts.map((f) => el("span", { textContent: f }))),
+      link && el("p", { className: "source" }, t("source") + ": ",
+        el("a", { href: link, target: "_blank", rel: "noopener noreferrer", textContent: new URL(link).hostname.replace(/^www\./, "") + " ↗" })),
       ingredients.length && el("h3", { textContent: t("ingredients") }),
       ingredients.length && el("ul", {}, ...ingredients.map((t) => el("li", { textContent: t }))),
       ingredients.length && el("button", { className: "primary shop", textContent: t("addToList"),
@@ -1650,6 +1718,7 @@
     const r = (id && recipes.find((x) => x.id === id)) || {};
     for (const f of FIELDS) form.elements[f].value = r[f] ?? "";
     $("form-title").textContent = id ? t("editRecipe") : t("newRecipe");
+    importStatus("");
     show("form");
     $("f-title").focus();
   }
@@ -1666,6 +1735,10 @@
     const user = auth.currentUser;
     const data = Object.fromEntries(FIELDS.map((f) => [f, form.elements[f].value.trim()]));
     if (!data.title) return;
+    if (data.url) {
+      data.url = normUrl(data.url);
+      if (!data.url) return importStatus(t("badLink"), true);
+    }
     data.updatedAt = serverTimestamp();
     data.updatedBy = user.displayName || user.email;
 
@@ -1686,6 +1759,255 @@
       $("save").textContent = t("saveRecipe");
     }
   };
+
+  // ---------- scan a photo / import from a link ----------
+  // Both only fill in the form above. Nothing is saved until you press "Rezept speichern".
+
+  // Only http(s) links are kept; "chefkoch.de/…" without https:// is fixed up.
+  function normUrl(value) {
+    let v = (value || "").trim();
+    if (!v) return "";
+    if (!/^[a-z][\w+.-]*:/i.test(v)) v = "https://" + v;
+    try {
+      const u = new URL(v);
+      return u.protocol === "https:" || u.protocol === "http:" ? u.href : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function importStatus(text, bad = false) {
+    const box = $("import-status");
+    box.textContent = text;
+    box.hidden = !text;
+    box.classList.toggle("bad", bad);
+  }
+
+  function setBusy(busy) {
+    document.querySelector(".import-card").classList.toggle("busy", busy);
+    $("f-fetch").disabled = busy;
+    $("f-photo").disabled = busy;
+  }
+
+  // Puts an imported recipe into the form. Asks first before overwriting what you typed.
+  function fillForm(found) {
+    const keys = Object.keys(found).filter((k) => found[k]);
+    const typed = keys.some((k) => k !== "url" && form.elements[k].value.trim() && form.elements[k].value.trim() !== found[k]);
+    if (typed && !confirm(t("replaceFields"))) return false;
+    for (const k of keys) form.elements[k].value = found[k];
+    return true;
+  }
+
+  const TOOL_ICONS = {
+    camera: '<path d="M4 8.5c0-1.1.9-2 2-2h1.8l1.4-2h5.6l1.4 2H18c1.1 0 2 .9 2 2v9c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2z"/><circle cx="12" cy="13" r="3.6"/><path d="M17 9.5h.01"/>',
+  };
+  $("scan-icon").innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS.camera}</svg>`;
+
+  // --- Scanning: text recognition runs on the phone itself (Tesseract, German + English).
+  // The library and language data (a few MB) are only downloaded the first time you scan.
+  const TESSERACT = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.esm.min.js";
+  let ocrWorker = null;
+  let ocrProgress = () => {};
+
+  async function getOcr() {
+    if (!ocrWorker) {
+      const { default: Tesseract } = await import(TESSERACT);
+      ocrWorker = Tesseract.createWorker(["deu", "eng"], 1, {
+        logger: (m) => m.status === "recognizing text" && ocrProgress(m.progress),
+      }).catch((err) => { ocrWorker = null; throw err; });
+    }
+    return ocrWorker;
+  }
+
+  // Phone photos are huge; a 2000px greyscale copy reads faster and just as well.
+  async function shrink(file) {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(img.width, img.height));
+    const canvas = el("canvas", { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
+    const ctx = canvas.getContext("2d");
+    ctx.filter = "grayscale(1) contrast(1.2)";
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.close?.();
+    return canvas;
+  }
+
+  $("f-photo").onchange = async (e) => {
+    const files = [...e.target.files];
+    e.target.value = "";
+    if (!files.length) return;
+    setBusy(true);
+    importStatus(t("scanLoading"));
+    try {
+      const worker = await getOcr();
+      const texts = [];
+      for (const [i, file] of files.entries()) {
+        ocrProgress = (p) => importStatus(t("scanReading", Math.round(p * 100), i + 1, files.length));
+        ocrProgress(0);
+        const { data } = await worker.recognize(await shrink(file));
+        texts.push(data.text);
+      }
+      const found = parseScan(texts.join("\n\n"));
+      if (!found.ingredients && !found.steps && !found.title) importStatus(t("scanNothing"), true);
+      else if (fillForm(found)) importStatus(t("scanDone"));
+      else importStatus("");
+    } catch (err) {
+      console.error(err);
+      importStatus(t("scanFailed"), true);
+    } finally {
+      ocrProgress = () => {};
+      setBusy(false);
+    }
+  };
+
+  // Turns the text of a cookbook page into title, ingredients and steps. It looks for headings
+  // like "Zutaten" / "Zubereitung"; without them, short lines with amounts count as ingredients.
+  const ING_HEAD = /^(zutaten|ingredients|einkaufsliste|du brauchst|you need)\b/i;
+  const STEP_HEAD = /^(zubereitung|anleitung|so geht'?s|so wird'?s gemacht|schritte|method|directions|instructions|preparation|steps)\b/i;
+  const NOTE_HEAD = /^(tipps?|hinweis|notizen?|notes?|tips?)\b/i;
+  const AMOUNT = /^(ca\.?\s*)?([\d½¼¾⅓⅔⅛]|ein(e|en)?\s|etwas\s|prise\s|n?\.?\s?b\.?\s)/i;
+  const UNIT = /\b(\d+\s?)(g|kg|mg|ml|l|cl|dl|el|tl|msp|stk|stück|pck|päckchen|packung|bund|dose|dosen|becher|prise|zehe|zehen|scheibe|scheiben|tasse|cup|cups|tbsp|tsp|oz|lb)\b/i;
+
+  function parseScan(text) {
+    const raw = text.split("\n").map((l) => l.replace(/\s+/g, " ").trim());
+    const out = { title: "", servings: "", time: "", ingredients: [], steps: [], notes: [] };
+    let section = null;
+    for (const line of raw) {
+      if (!line || line.length < 2 || !/[a-zäöüß0-9]/i.test(line)) { if (section === "steps") out.steps.push(""); continue; }
+      const serves = line.match(/(?:für\s+)?(\d+)\s*(portionen|personen|stück|servings|people|persons)/i);
+      if (serves && !out.servings) out.servings = serves[1];
+      const time = line.match(/(\d+(?:[.,]\d+)?)\s*(min(?:uten|utes)?\.?|std\.?|stunden?|h|hours?)\b/i);
+      const timed = time && /zeit|time|dauer|gesamt|total|arbeits|koch|back/i.test(line);
+      if (timed && !out.time) out.time = time[0];
+      // "Für 4 Portionen · 45 Min." under the title is filled in above, not kept as a line.
+      if ((serves || timed) && out.title && section !== "steps" && line.length < 80) continue;
+      if (ING_HEAD.test(line)) { section = "ingredients"; continue; }
+      if (STEP_HEAD.test(line)) { section = "steps"; continue; }
+      if (NOTE_HEAD.test(line)) { section = "notes"; continue; }
+      if (!out.title && !section) { out.title = line.replace(/[.:]+$/, ""); continue; }
+      if (section) out[section].push(line);
+      else if (AMOUNT.test(line) || UNIT.test(line) || line.length < 30) out.ingredients.push(line);
+      else { section = "steps"; out.steps.push(line); }
+    }
+    // Lines of a step that wrapped on paper are joined again; a number or empty line starts a new step.
+    const steps = [];
+    for (const line of out.steps) {
+      if (!line) { steps.push(""); continue; }
+      const last = steps.length && steps[steps.length - 1];
+      if (last && !/^\d+[.)]\s/.test(line) && !/[.!?:]$/.test(last)) steps[steps.length - 1] = last + " " + line;
+      else steps.push(line);
+    }
+    return {
+      title: out.title.slice(0, 200), servings: out.servings, time: out.time,
+      ingredients: out.ingredients.join("\n"), steps: steps.filter(Boolean).join("\n"), notes: out.notes.join("\n"),
+    };
+  }
+
+  // --- Importing from a link. Most recipe sites describe the recipe in a hidden block of
+  // schema.org data (JSON-LD), which is what search engines read too. Browsers don't let a page
+  // read other websites directly, so the page goes through a free relay. Only the link is sent.
+  // To use your own relay (e.g. a Cloudflare Worker, see README), put it first in this list.
+  const RELAYS = [
+    (u) => u,                                                           // sites that allow it
+    (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+    (u) => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u),
+  ];
+
+  async function fetchPage(url) {
+    for (const relay of RELAYS) {
+      try {
+        const res = await fetch(relay(url), { signal: AbortSignal.timeout(15000), credentials: "omit" });
+        if (!res.ok) continue;
+        const html = await res.text();
+        if (html.length > 200) return html;
+      } catch {}
+    }
+    throw new Error("unreachable");
+  }
+
+  const plain = (v) => {
+    if (v == null) return "";
+    if (Array.isArray(v)) v = v[0];
+    if (typeof v === "object") v = v.name || v.text || "";
+    // Decode &amp; and friends and drop stray tags; DOMParser never runs scripts.
+    return new DOMParser().parseFromString(String(v), "text/html").body.textContent.replace(/\s+/g, " ").trim();
+  };
+
+  // "PT1H30M" -> "1 h 30 min"
+  function isoTime(v) {
+    const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/i.exec(plain(v));
+    if (!m || !(m[1] || m[2] || m[3])) return plain(v);
+    const h = (+m[1] || 0) * 24 + (+m[2] || 0), min = +m[3] || 0;
+    return [h && `${h} h`, min && `${min} min`].filter(Boolean).join(" ");
+  }
+
+  function stepsOf(v, out = []) {
+    if (!v) return out;
+    if (typeof v === "string") {
+      const text = new DOMParser().parseFromString(v.replace(/<(br|\/p|\/li)\b[^>]*>/gi, "\n$&"), "text/html").body.textContent;
+      out.push(...text.split(/\n+/).map((l) => l.trim()).filter(Boolean));
+    } else if (Array.isArray(v)) v.forEach((x) => stepsOf(x, out));
+    else if (v.itemListElement) { if (v.name) out.push(plain(v.name) + ":"); stepsOf(v.itemListElement, out); }
+    else if (v.text || v.name) out.push(plain(v.text || v.name));
+    return out;
+  }
+
+  function findRecipe(node) {
+    if (!node || typeof node !== "object") return null;
+    if (Array.isArray(node)) { for (const n of node) { const r = findRecipe(n); if (r) return r; } return null; }
+    const type = [].concat(node["@type"] || []);
+    if (type.some((x) => /recipe$/i.test(x))) return node;
+    return findRecipe(node["@graph"]) || findRecipe(node.mainEntity);
+  }
+
+  function parsePage(html) {
+    const page = new DOMParser().parseFromString(html, "text/html");
+    let r = null;
+    for (const s of page.querySelectorAll('script[type="application/ld+json"]')) {
+      try { r = findRecipe(JSON.parse(s.textContent)); } catch {}
+      if (r) break;
+    }
+    if (r) {
+      const yieldText = plain(r.recipeYield);
+      return {
+        title: plain(r.name).slice(0, 200),
+        servings: (yieldText.match(/\d+/) || [yieldText])[0],
+        time: isoTime(r.totalTime || r.cookTime || r.prepTime),
+        category: plain(r.recipeCategory),
+        ingredients: [].concat(r.recipeIngredient || r.ingredients || []).map(plain).filter(Boolean).join("\n"),
+        steps: stepsOf(r.recipeInstructions).join("\n"),
+      };
+    }
+    // Older pages mark the recipe up with microdata instead.
+    const items = (prop) => [...page.querySelectorAll(`[itemprop="${prop}"]`)].map((n) => plain(n.textContent)).filter(Boolean);
+    const ingredients = items("recipeIngredient").concat(items("ingredients"));
+    if (!ingredients.length) return null;
+    return {
+      title: (items("name")[0] || plain(page.querySelector('meta[property="og:title"]')?.content)).slice(0, 200),
+      ingredients: ingredients.join("\n"),
+      steps: items("recipeInstructions").join("\n"),
+    };
+  }
+
+  $("f-fetch").onclick = async () => {
+    const url = normUrl($("f-url").value);
+    if (!url) return importStatus(t("badLink"), true);
+    $("f-url").value = url;
+    setBusy(true);
+    importStatus(t("fetching"));
+    try {
+      const found = parsePage(await fetchPage(url));
+      if (!found) importStatus(t("fetchNoRecipe"), true);
+      else if (fillForm(found)) importStatus(t("fetchDone"));
+      else importStatus("");
+    } catch (err) {
+      console.error(err);
+      importStatus(t("fetchFailed"), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  $("f-url").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("f-fetch").click(); } };
 
   // ---------- shopping list ----------
   // One document per item name in "shoppingItems". Ticking an item off keeps the document
