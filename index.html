@@ -2043,24 +2043,40 @@
 
   // --- Importing from a link. Most recipe sites describe the recipe in a hidden block of
   // schema.org data (JSON-LD), which is what search engines read too. Browsers don't let a page
-  // read other websites directly, so the page goes through a free relay. Only the link is sent.
-  // To use your own relay (e.g. a Cloudflare Worker, see README), put it first in this list.
+  // read other websites directly, so the page goes through free relays. Only the link is sent.
+  // They are asked all at once and the first one that brings back a recipe wins, because any one
+  // of them can be slow, down, too small for a big page or blocked by the recipe site.
+  // To use your own relay (e.g. a Cloudflare Worker, see README), add it to this list.
   const RELAYS = [
-    (u) => u,                                                           // sites that allow it
-    (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
-    (u) => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u),
+    { url: (u) => u },                                                            // sites that allow it
+    { url: (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u) },
+    { url: (u) => "https://api.allorigins.win/get?url=" + encodeURIComponent(u), json: "contents" },
+    { url: (u) => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u) },
+    { url: (u) => "https://corsproxy.io/?url=" + encodeURIComponent(u) },
+    { url: (u) => "https://r.jina.ai/" + u, headers: { "X-Return-Format": "html" } },
   ];
 
-  async function fetchPage(url) {
-    for (const relay of RELAYS) {
-      try {
-        const res = await fetch(relay(url), { signal: AbortSignal.timeout(15000), credentials: "omit" });
-        if (!res.ok) continue;
-        const html = await res.text();
-        if (html.length > 200) return html;
-      } catch {}
-    }
-    throw new Error("unreachable");
+  // Resolves with the recipe from the first relay that finds one. Rejects with "norecipe" when
+  // a relay did load the page but it had no recipe on it, otherwise with "unreachable".
+  function fetchRecipe(url) {
+    const stop = new AbortController();
+    let sawPage = false;
+    const tries = RELAYS.map(async (relay) => {
+      const res = await fetch(relay.url(url), {
+        headers: relay.headers, credentials: "omit",
+        signal: AbortSignal.any ? AbortSignal.any([stop.signal, AbortSignal.timeout(30000)]) : stop.signal,
+      });
+      if (!res.ok) throw new Error(res.status);
+      let html = await res.text();
+      if (relay.json) html = JSON.parse(html)[relay.json] || "";
+      if (html.length < 500) throw new Error("empty");
+      const found = parsePage(html);
+      if (!found) { sawPage = true; throw new Error("norecipe"); }
+      return found;
+    });
+    return Promise.any(tries)
+      .then((found) => { stop.abort(); return found; })
+      .catch(() => { throw new Error(sawPage ? "norecipe" : "unreachable"); });
   }
 
   const plain = (v) => {
@@ -2090,12 +2106,21 @@
     return out;
   }
 
-  function findRecipe(node) {
+  // Some sites put raw line breaks or tabs inside their JSON strings, which JSON.parse refuses.
+  function looseJson(text) {
+    try { return JSON.parse(text); } catch {}
+    try { return JSON.parse(text.replace(/[\u0000-\u001f]+/g, " ")); } catch {}
+    return null;
+  }
+
+  function findRecipe(node, depth = 0) {
     if (!node || typeof node !== "object") return null;
-    if (Array.isArray(node)) { for (const n of node) { const r = findRecipe(n); if (r) return r; } return null; }
-    const type = [].concat(node["@type"] || []);
+    if (depth > 6) return null;
+    const type = Array.isArray(node) ? [] : [].concat(node["@type"] || []);
     if (type.some((x) => /recipe$/i.test(x))) return node;
-    return findRecipe(node["@graph"]) || findRecipe(node.mainEntity);
+    // Look anywhere inside: "@graph", "mainEntity", "itemListElement"…
+    for (const v of Object.values(node)) { const r = findRecipe(v, depth + 1); if (r) return r; }
+    return null;
   }
 
   // Many recipe blogs (WP Recipe Maker, Tasty Recipes) split the ingredients into named lists on the page,
@@ -2123,12 +2148,12 @@
     const page = new DOMParser().parseFromString(html, "text/html");
     let r = null;
     for (const s of page.querySelectorAll('script[type="application/ld+json"]')) {
-      try { r = findRecipe(JSON.parse(s.textContent)); } catch {}
+      r = findRecipe(looseJson(s.textContent));
       if (r) break;
     }
     if (r) {
       const yieldText = plain(r.recipeYield);
-      return {
+      const found = {
         title: plain(r.name).slice(0, 200),
         servings: (yieldText.match(/\d+/) || [yieldText])[0],
         time: isoTime(r.totalTime || r.cookTime || r.prepTime),
@@ -2136,6 +2161,7 @@
         ingredients: pageGroups(page) || [].concat(r.recipeIngredient || r.ingredients || []).map(plain).filter(Boolean).join("\n"),
         steps: stepsOf(r.recipeInstructions).join("\n"),
       };
+      if (found.ingredients || found.steps) return found;
     }
     // Older pages mark the recipe up with microdata instead.
     const items = (prop) => [...page.querySelectorAll(`[itemprop="${prop}"]`)].map((n) => plain(n.textContent)).filter(Boolean);
@@ -2156,13 +2182,11 @@
     setBusy(true);
     importStatus(t("fetching"));
     try {
-      const found = parsePage(await fetchPage(url));
-      if (!found) importStatus(t("fetchNoRecipe"), true);
-      else if (fillForm(found)) imported(t("fetchDone"));
+      if (fillForm(await fetchRecipe(url))) imported(t("fetchDone"));
       else importStatus("");
     } catch (err) {
       console.error(err);
-      importStatus(t("fetchFailed"), true);
+      importStatus(t(err.message === "norecipe" ? "fetchNoRecipe" : "fetchFailed"), true);
     } finally {
       setBusy(false);
     }
