@@ -667,12 +667,18 @@
   #menu-btn[aria-expanded="true"] { background: var(--lime); color: var(--on-accent); }
   #menu-btn .nav-icon { width: 1.2rem; height: 1.2rem; }
 
-  @media (min-width: 1000px) {
+  @media (min-width: 1280px) {
     #menu-btn { display: none; }
     #tabs .nav-icon { margin-right: .35rem; }
   }
   @media (max-width: 1199px) { #useremail { display: none; } }
-  @media (max-width: 999px) {
+  /* Six pages: on mid-size screens the header row gets a bit tighter so everything fits. */
+  @media (min-width: 1280px) and (max-width: 1379px) {
+    #tabs { gap: .1rem; }
+    #tabs a { padding: .4rem .55rem; font-size: .9rem; }
+    #tabs .nav-icon { margin-right: .3rem; }
+  }
+  @media (max-width: 1279px) {
     #tabs {
       position: absolute; top: calc(100% + var(--stroke)); left: 0; right: 0; z-index: 4;
       flex-direction: column; align-items: stretch; gap: .35rem;
@@ -755,13 +761,43 @@
   .home-recipe { font: 800 1.35rem/1.2 var(--display); color: var(--ink); text-decoration: underline 3px var(--lime); text-underline-offset: 3px; }
   .home-card .roll { align-self: flex-start; margin-top: .55rem; padding: .3rem .8rem; font-size: .85rem; background: var(--lime); color: var(--on-accent); }
 
+  /* Birthdays */
+  .home-card.c-bday { --c: var(--berry); }
+  .bday-tools { justify-content: flex-end; }
+  .bdays { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  .bday {
+    display: flex; align-items: center; gap: .8rem; width: 100%; padding: .6rem .8rem .6rem .6rem; text-align: left;
+    color: var(--ink); background: var(--card); font-weight: 400;
+    border: var(--stroke) solid var(--edge); border-radius: var(--radius); box-shadow: var(--lift) var(--lift) 0 var(--shadow);
+  }
+  .bday.today { background: var(--soft); }
+  .bday-date {
+    flex: none; width: 3.4rem; height: 3.4rem; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--berry); color: var(--on-accent); border: var(--stroke) solid var(--edge); border-radius: 40% 55% 45% 60%;
+  }
+  .bday.today .bday-date { background: var(--sun); }
+  .bday-date b { font: 800 1.35rem/1 var(--display); }
+  .bday-date small { font: 700 .72rem/1.1 var(--display); text-transform: uppercase; }
+  .bday-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .1rem; }
+  .bday-name { font: 800 1.1rem/1.2 var(--display); overflow-wrap: anywhere; }
+  .bday-body small { color: var(--muted); font-size: .88rem; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .bday-in {
+    flex: none; padding: .15rem .6rem; border: var(--stroke) solid var(--edge); border-radius: var(--pill);
+    font: 700 .85rem/1.3 var(--display); background: var(--card); color: var(--ink); white-space: nowrap;
+  }
+  .bday.today .bday-in, .bday.soon .bday-in { background: var(--sun); color: var(--on-accent); }
+  .bday:hover .bday-date { animation: wiggle .5s var(--bounce); }
+  #bday-dialog .three { display: grid; grid-template-columns: .9fr 2fr 1.2fr; gap: .5rem; }
+  #bday-dialog textarea { min-height: 3.5rem; }
+
   /* People who switched animations off in their phone settings get a calm app. */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
   @media print {
     body { background: #fff; }
-    button, .tile, .todo, .day { box-shadow: none !important; }
+    button, .tile, .todo, .day, .bday { box-shadow: none !important; }
   }
 </style>
 </head>
@@ -950,6 +986,15 @@
     <p id="todo-empty" class="center" hidden data-i18n="todoEmpty"></p>
     <div id="todo-groups"></div>
   </section>
+
+  <section id="view-bday" hidden>
+    <div class="toolbar bday-tools">
+      <button type="button" id="bday-new" class="primary" data-i18n="bdayNew">+ Geburtstag eintragen</button>
+    </div>
+    <p id="bday-off" class="center" hidden data-i18n-html="bdayOff"></p>
+    <div id="bday-empty" class="center" hidden><span class="mascot hero"></span><p data-i18n="bdayEmpty"></p></div>
+    <div id="bday-groups"></div>
+  </section>
 </main>
 
 <dialog id="todo-dialog">
@@ -974,6 +1019,30 @@
       <button type="button" class="danger" id="t-delete" data-i18n="delete">Löschen</button>
       <span>
         <button type="button" id="t-cancel" data-i18n="cancel">Abbrechen</button>
+        <button type="submit" class="primary" data-i18n="save">Speichern</button>
+      </span>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="bday-dialog">
+  <form id="bday-form" method="dialog">
+    <h2 id="b-head"></h2>
+    <label for="b-name" data-i18n="bdayName">Wer?</label>
+    <input id="b-name" required maxlength="100" autocomplete="off" data-i18n-placeholder="bdayNamePlaceholder">
+    <div class="three">
+      <div><label for="b-day" data-i18n="bdayDay">Tag</label><select id="b-day" required></select></div>
+      <div><label for="b-month" data-i18n="bdayMonth">Monat</label><select id="b-month" required></select></div>
+      <div><label for="b-year"><span data-i18n="bdayYear">Jahr</span> <span class="hint" data-i18n="optional">optional</span></label>
+        <input id="b-year" type="number" inputmode="numeric" min="1900" step="1" placeholder="1990"></div>
+    </div>
+    <label for="b-note"><span data-i18n="notes">Notizen</span> <span class="hint" data-i18n="optional">optional</span></label>
+    <textarea id="b-note" maxlength="1000" data-i18n-placeholder="bdayNotePlaceholder"></textarea>
+    <p class="who" id="b-by"></p>
+    <div class="actions">
+      <button type="button" class="danger" id="b-delete" data-i18n="delete">Löschen</button>
+      <span>
+        <button type="button" id="b-cancel" data-i18n="cancel">Abbrechen</button>
         <button type="submit" class="primary" data-i18n="save">Speichern</button>
       </span>
     </div>
@@ -1064,6 +1133,7 @@
   const shopRef = collection(db, "shoppingItems");
   const planRef = collection(db, "mealPlan");
   const todoRef = collection(db, "todos");
+  const bdayRef = collection(db, "birthdays");
 
   // ---------- language ----------
   // German is the default. Every text the app shows must exist in both languages here.
@@ -1119,9 +1189,22 @@
       alsoWith: (x) => `Auch mit ${x}`, pickFits: "Passt zu eurer Woche", pickAll: "Alle Rezepte",
       backToPlan: "← Zurück zum Wochenplan", pickWeekTitle: (r) => `Zutaten für ${r}`,
       pickWeekHint: "Gerichte ab heute. Alles, was noch nicht auf der Liste steht, ist schon ausgewählt.",
-      navLabel: "Hauptmenü", menu: "Menü", navHome: "Start", navBook: "Kochbuch", navPlan: "Wochenplan", navList: "Einkaufsliste", navTodo: "Aufgaben",
+      navLabel: "Hauptmenü", menu: "Menü", navHome: "Start", navBook: "Kochbuch", navPlan: "Wochenplan", navList: "Einkaufsliste", navTodo: "Aufgaben", navBday: "Geburtstage",
       navHomeDesc: "Alles auf einen Blick", navBookDesc: "Unsere Rezepte und Favoriten", navPlanDesc: "Was kochen wir diese Woche?",
       navListDesc: "Was wir noch kaufen müssen", navTodoDesc: "Termine, Reparaturen, Papierkram",
+      navBdayDesc: "Wer wann Geburtstag hat",
+      homeBday: "Geburtstage", homeBdaySoon: "demnächst", homeBdayEmpty: "Noch keine Geburtstage eingetragen.",
+      homeBdayNext: (x) => `Als Nächstes: ${x}`,
+      bdayNew: "+ Geburtstag eintragen", bdayAdd: "Neuer Geburtstag", bdayEdit: "Geburtstag",
+      bdayName: "Wer?", bdayNamePlaceholder: "z. B. Oma Hilde", bdayDay: "Tag", bdayMonth: "Monat", bdayYear: "Jahr",
+      bdayNotePlaceholder: "Geschenkidee, Lieblingskuchen…",
+      bdayEmpty: "Noch keine Geburtstage. Trag den ersten ein, dann vergessen wir keinen mehr! 🎂",
+      bdayOff: "Die Geburtstage sind in der Datenbank noch nicht freigeschaltet. Füge die <code>birthdays</code>-Zeilen zu deinen Firestore-Regeln hinzu (siehe README) und lade neu.",
+      bdayGroups: { today: "Heute 🎉", soon: "Nächste 30 Tage", later: "Später im Jahr" },
+      bdayTurns: (n) => `wird ${n}`, bdayToday: "Heute!", bdayTomorrow: "Morgen", bdayIn: (n) => `in ${n} Tagen`,
+      bdayNow: (x) => `${x} hat heute Geburtstag! 🎉`, bdayBadDay: "Diesen Tag gibt es in dem Monat nicht.",
+      bdayBadYear: (y) => `Das Jahr sollte zwischen 1900 und ${y} liegen.`,
+      confirmDeleteBday: (x) => `Den Geburtstag von „${x}“ löschen?`, bdaysSoon: (n) => `${n} in den nächsten 7 Tagen`,
       homePlan: "Wochenplan", homePlanned: "diese Woche geplant", homeToday: (x) => `Heute: ${x}`,
       homePlanEmpty: "Für heute ist noch nichts geplant.",
       hiMorning: "Guten Morgen", hiDay: "Hallo", hiEvening: "Guten Abend", hiNight: "Gute Nacht",
@@ -1221,9 +1304,22 @@
       alsoWith: (x) => `Also uses ${x}`, pickFits: "Goes with your week", pickAll: "All recipes",
       backToPlan: "← Back to meal plan", pickWeekTitle: (r) => `Ingredients for ${r}`,
       pickWeekHint: "Meals from today on. Everything not on the list yet is already selected.",
-      navLabel: "Main menu", menu: "Menu", navHome: "Home", navBook: "Cookbook", navPlan: "Meal plan", navList: "Shopping list", navTodo: "To-dos",
+      navLabel: "Main menu", menu: "Menu", navHome: "Home", navBook: "Cookbook", navPlan: "Meal plan", navList: "Shopping list", navTodo: "To-dos", navBday: "Birthdays",
       navHomeDesc: "Everything at a glance", navBookDesc: "Our recipes and favourites", navPlanDesc: "What are we cooking this week?",
       navListDesc: "What we still need to buy", navTodoDesc: "Appointments, repairs, paperwork",
+      navBdayDesc: "Whose birthday is when",
+      homeBday: "Birthdays", homeBdaySoon: "coming up", homeBdayEmpty: "No birthdays added yet.",
+      homeBdayNext: (x) => `Next up: ${x}`,
+      bdayNew: "+ Add a birthday", bdayAdd: "New birthday", bdayEdit: "Birthday",
+      bdayName: "Who?", bdayNamePlaceholder: "e.g. Grandma Hilde", bdayDay: "Day", bdayMonth: "Month", bdayYear: "Year",
+      bdayNotePlaceholder: "Gift idea, favourite cake…",
+      bdayEmpty: "No birthdays yet. Add the first one and we'll never forget one again! 🎂",
+      bdayOff: "Birthdays aren't switched on in the database yet. Add the <code>birthdays</code> lines to your Firestore rules (see README), then reload.",
+      bdayGroups: { today: "Today 🎉", soon: "Next 30 days", later: "Later this year" },
+      bdayTurns: (n) => `turns ${n}`, bdayToday: "Today!", bdayTomorrow: "Tomorrow", bdayIn: (n) => `in ${n} days`,
+      bdayNow: (x) => `It's ${x}'s birthday today! 🎉`, bdayBadDay: "That month doesn't have this day.",
+      bdayBadYear: (y) => `The year should be between 1900 and ${y}.`,
+      confirmDeleteBday: (x) => `Delete ${x}'s birthday?`, bdaysSoon: (n) => `${n} in the next 7 days`,
       homePlan: "Meal plan", homePlanned: "planned this week", homeToday: (x) => `Today: ${x}`,
       homePlanEmpty: "Nothing planned for today yet.",
       hiMorning: "Good morning", hiDay: "Hello", hiEvening: "Good evening", hiNight: "Good night",
@@ -1291,7 +1387,7 @@
   }
 
   const FIELDS = ["title", "category", "servings", "time", "ingredients", "steps", "notes", "url"];
-  const VIEWS = ["loading", "signedout", "denied", "home", "book", "recipe", "form", "list", "pick", "plan", "todo"];
+  const VIEWS = ["loading", "signedout", "denied", "home", "book", "recipe", "form", "list", "pick", "plan", "todo", "bday"];
   const OTHER = t("other");
   const FAVS = t("favs");
 
@@ -1302,6 +1398,8 @@
   let planOff = false;    // true while the database rules don't allow the meal plan yet
   let todos = [];         // shared to-do list
   let todoOff = false;    // true while the database rules don't allow the to-do list yet
+  let bdays = [];         // shared birthdays
+  let bdayOff = false;    // true while the database rules don't allow the birthdays yet
   let stopListening = [];
   let loaded = false;
   let tagFilter = new Set();  // cookbook filter: lower-case tag keys
@@ -1321,7 +1419,7 @@
     const nav = !["loading", "signedout", "denied"].includes(view);
     $("tabs").hidden = $("menu-btn").hidden = !nav;
     setMenu(false);
-    const tab = ["home", "list", "todo", "plan"].includes(view) ? view : view === "pick" && pickMode === "week" ? "plan" : "book";
+    const tab = ["home", "list", "todo", "plan", "bday"].includes(view) ? view : view === "pick" && pickMode === "week" ? "plan" : "book";
     for (const a of $("tabs").querySelectorAll("a")) {
       const on = a.id === "tab-" + tab;
       a.classList.toggle("active", on);
@@ -1435,6 +1533,9 @@
     } else if (page === "todo") {
       show("todo");
       renderTodos();
+    } else if (page === "bday") {
+      show("bday");
+      renderBdays();
     } else if (page === "book") {
       show("book");
     } else {
@@ -1469,6 +1570,7 @@
     list: '<path d="M3.5 4.5h2.5l2 11h10l2-8H7"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>',
     todo: '<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/><path d="m8.5 12.3 2.4 2.4 4.6-5"/>',
     plan: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8 14.5h3M8 17h5.5"/>',
+    bday: '<path d="M3.5 20h17"/><path d="M5.5 20v-6.5c0-1.1.9-2 2-2h9c1.1 0 2 .9 2 2V20"/><path d="M5.5 15.5c1.1.9 2.2.9 3.2 0s2.2-.9 3.3 0 2.2.9 3.3 0 2.1-.9 3.2 0"/><path d="M9 11.5V9M15 11.5V9"/><path d="M9 4.5c-.7.8-.9 1.6 0 2.3.8-.7.7-1.5 0-2.3zM15 4.5c-.7.8-.9 1.6 0 2.3.8-.7.7-1.5 0-2.3z"/>',
     menu: '<path d="M4.5 7h15M4.5 12h11M4.5 17h13"/>',
     idea: '<path d="M4.5 11h15v2.5c0 3.6-2.9 6.5-6.5 6.5h-2c-3.6 0-6.5-2.9-6.5-6.5z"/><path d="M3 11h18"/><path d="M9 7.5c-.7-1 .7-2 0-3M12.5 7.5c-.7-1 .7-2 0-3M16 7.5c-.7-1 .7-2 0-3"/>',
   };
@@ -1481,6 +1583,7 @@
     { id: "plan", icon: "plan" },
     { id: "list", icon: "list", count: "list-count" },
     { id: "todo", icon: "todo", count: "todo-count" },
+    { id: "bday", icon: "bday", count: "bday-count" },
   ];
   const navKey = (id) => "nav" + id[0].toUpperCase() + id.slice(1);
   $("tabs").replaceChildren(...PAGES.map((p) => el("a", { href: "#" + p.id, id: "tab-" + p.id },
@@ -1574,7 +1677,16 @@
       : homeCard("plan", "#plan", t("homePlan"), week.length || null, t("homePlanned"),
         todays.length ? t("homeToday", todays.join(", ")) : t("homePlanEmpty"));
 
-    $("home-cards").replaceChildren(shop, planCard, todo, ideaBox, book);
+    // Birthdays: how many are coming up, and whose is next.
+    const coming = upcomingBdays();
+    const nextB = coming.find((b) => b.days > 0);
+    const bdayCard = bdayOff ? homeCard("bday", "#bday", t("homeBday"), null, "", t("homeOff"))
+      : homeCard("bday", "#bday", t("homeBday"), coming.filter((b) => b.days <= 30).length || null, t("homeBdaySoon"),
+        !coming.length && t("homeBdayEmpty"),
+        ...coming.filter((b) => b.days === 0).map((b) => t("bdayNow", b.name)),
+        nextB && t("homeBdayNext", bdaySummary(nextB)));
+
+    $("home-cards").replaceChildren(shop, planCard, todo, bdayCard, ideaBox, book);
     if (loaded) hintInstall();
   }
 
@@ -1667,6 +1779,7 @@
     items = [];
     plan = [];
     todos = [];
+    bdays = [];
     loaded = false;
     openId = editingId = null;
 
@@ -1731,6 +1844,17 @@
       todoOff = err.code === "permission-denied";
       if (!todoOff) showError(err);
       renderTodos();
+    }));
+
+    // Live view of the shared birthdays.
+    stopListening.push(onSnapshot(bdayRef, (snap) => {
+      bdayOff = false;
+      bdays = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+      renderBdays();
+    }, (err) => {
+      bdayOff = err.code === "permission-denied";
+      if (!bdayOff) showError(err);
+      renderBdays();
     }));
   });
 
@@ -3374,6 +3498,143 @@
 
   // The day can change while the page stays open (overnight on a phone), so re-check now and then.
   setInterval(() => todos.length && renderTodos(), 60 * 1000);
+
+  // ---------- birthdays ----------
+  // Shared in "birthdays": name, month (1–12), day, the year when you know it (else null) and a note.
+  // Sorted by the next time the birthday comes round. A 29 February is celebrated on the 28th in other years.
+
+  const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const daysInMonth = (m, y) => new Date(y, m, 0).getDate();   // m is 1–12
+
+  // Adds when the birthday comes next (date, days to go) and the age it brings.
+  function withNext(b) {
+    const today = parseYmd(ymd(new Date()));
+    const on = (y) => new Date(y, b.month - 1, b.month === 2 && b.day === 29 && !isLeap(y) ? 28 : b.day);
+    let y = today.getFullYear();
+    if (on(y) < today) y++;
+    const date = on(y);
+    return { ...b, date, days: Math.round((date - today) / 86400000), turns: b.year ? y - b.year : null };
+  }
+  const upcomingBdays = () => bdays.filter((b) => b.month && b.day).map(withNext)
+    .sort((a, b) => a.days - b.days || (a.name || "").localeCompare(b.name || "", "de"));
+
+  const bdayIn = (b) => b.days === 0 ? t("bdayToday") : b.days === 1 ? t("bdayTomorrow") : t("bdayIn", b.days);
+  // "Oma Hilde (wird 80), in 12 Tagen" for the home card.
+  const bdaySummary = (b) => `${b.name}${b.turns ? ` (${t("bdayTurns", b.turns)})` : ""}, ${b.days === 1 ? t("dueTomorrow") : bdayIn(b)}`;
+
+  function renderBdays() {
+    const coming = upcomingBdays();
+    const week = coming.filter((b) => b.days <= 7).length;
+    $("bday-count").textContent = week || "";
+    $("bday-count").title = week ? t("bdaysSoon", week) : "";
+    renderHome();
+    if (current !== "bday") return;
+
+    $("bday-off").hidden = !bdayOff;
+    $("bday-empty").hidden = bdayOff || coming.length > 0;
+    const groups = { today: [], soon: [], later: [] };
+    for (const b of coming) groups[b.days === 0 ? "today" : b.days <= 30 ? "soon" : "later"].push(b);
+    const names = t("bdayGroups");
+    $("bday-groups").replaceChildren(...Object.entries(groups).filter(([, list]) => list.length)
+      .map(([k, list]) => el("div", {},
+        el("h2", { className: "section", textContent: names[k] }),
+        el("ul", { className: "bdays" }, ...list.map(bdayRow)))));
+  }
+
+  function bdayRow(b) {
+    const cls = b.days === 0 ? "today" : b.days <= 7 ? "soon" : "";
+    const when = b.date.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "long" });
+    const meta = [when, b.turns && t("bdayTurns", b.turns), (b.note || "").split("\n")[0]].filter(Boolean).join(" · ");
+    return el("li", {}, el("button", { type: "button", className: "bday " + cls, onclick: () => openBday(b.id) },
+      el("span", { className: "bday-date", ariaHidden: "true" },
+        el("b", { textContent: String(b.day) }),
+        el("small", { textContent: new Date(2000, b.month - 1, 1).toLocaleDateString(locale(), { month: "short" }).replace(".", "") })),
+      el("span", { className: "bday-body" },
+        el("span", { className: "bday-name", textContent: b.name }),
+        el("small", { textContent: meta })),
+      el("span", { className: "bday-in", textContent: bdayIn(b) })));
+  }
+
+  // ---------- one birthday (dialog, for adding and editing) ----------
+
+  const bdayDialog = $("bday-dialog");
+  let bdayId = null;   // null while adding a new one
+  $("b-day").replaceChildren(...Array.from({ length: 31 }, (_, i) => el("option", { value: i + 1, textContent: String(i + 1) })));
+  $("b-month").replaceChildren(...t("months").map((m, i) => el("option", { value: i + 1, textContent: m })));
+  $("b-year").max = new Date().getFullYear();
+
+  function openBday(id = null) {
+    const b = id && bdays.find((x) => x.id === id);
+    if (id && !b) return;
+    bdayId = b ? id : null;
+    const now = new Date();
+    $("b-head").textContent = t(b ? "bdayEdit" : "bdayAdd");
+    $("b-name").value = b?.name || "";
+    $("b-day").value = String(b?.day || now.getDate());
+    $("b-month").value = String(b?.month || now.getMonth() + 1);
+    $("b-year").value = b?.year || "";
+    $("b-note").value = b?.note || "";
+    $("b-delete").hidden = !b;
+    const when = b?.createdAt?.toDate?.();
+    $("b-by").textContent = b?.createdBy ? t("addedByOn", b.createdBy, when && fmtDate(when)) : "";
+    for (const f of ["b-day", "b-year"]) $(f).setCustomValidity("");
+    history.pushState({ dialog: true }, "", location.hash);
+    bdayDialog.showModal();
+    if (!b) $("b-name").focus();
+  }
+
+  function closeBday() {
+    if (!bdayDialog.open) return;
+    bdayDialog.close();
+    if (history.state?.dialog) history.back();
+  }
+  window.addEventListener("popstate", () => bdayDialog.open && bdayDialog.close());
+  bdayDialog.addEventListener("cancel", (e) => { e.preventDefault(); closeBday(); });
+  $("b-cancel").onclick = closeBday;
+  $("bday-new").onclick = () => openBday();
+  for (const f of ["b-day", "b-month", "b-year"]) $(f).addEventListener("input", () => {
+    $("b-day").setCustomValidity("");
+    $("b-year").setCustomValidity("");
+  });
+
+  $("b-delete").onclick = async () => {
+    const b = bdays.find((x) => x.id === bdayId);
+    if (!b || !confirm(t("confirmDeleteBday", b.name))) return;
+    closeBday();
+    try { await deleteDoc(doc(db, "birthdays", b.id)); } catch (err) { showError(err); }
+  };
+
+  $("bday-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const name = $("b-name").value.trim();
+    const day = Number($("b-day").value), month = Number($("b-month").value);
+    const yearText = $("b-year").value.trim(), year = yearText ? Number(yearText) : null;
+    const thisYear = new Date().getFullYear();
+    if (year !== null && !(Number.isInteger(year) && year >= 1900 && year <= thisYear)) {
+      $("b-year").setCustomValidity(t("bdayBadYear", thisYear));
+      return $("b-year").reportValidity();
+    }
+    // Without a year, 29 February is allowed; with one, only in leap years.
+    if (day > daysInMonth(month, year ?? 2000)) {
+      $("b-day").setCustomValidity(t("bdayBadDay"));
+      return $("b-day").reportValidity();
+    }
+    if (!name) return;
+    const id = bdayId;
+    const user = auth.currentUser;
+    const by = user.displayName || user.email;
+    const data = { name, day, month, year, note: $("b-note").value.trim() };
+    closeBday();
+    try {
+      if (id) await updateDoc(doc(db, "birthdays", id), { ...data, updatedBy: by, updatedAt: serverTimestamp() });
+      else await addDoc(bdayRef, { ...data, createdBy: by, createdAt: serverTimestamp() });
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  // Ages and "in n days" change at midnight.
+  setInterval(() => bdays.length && renderBdays(), 60 * 1000);
 </script>
 </body>
 </html>
