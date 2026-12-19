@@ -17,7 +17,7 @@ All the values below exist as CSS variables at the top of `index.html`. **Use th
 |---|---|---|---|
 | `--bg` | cream `#fbf5e9` | ink-night `#17142a` | page background (with the faint `--grid`) |
 | `--card` | white | `#241f3d` | cards, dialogs, inputs, the menu |
-| `--ink` | `#231d3a` | `#f6efe2` | text, mascot outlines |
+| `--ink` | `#231d3a` | `#f6efe2` | text |
 | `--muted` | `#6f6680` | `#a9a2bf` | secondary text, hints |
 | `--edge` / `--shadow` | `#231d3a` | `#4b4478` / `#0a0815` | chunky outlines / sticker shadow |
 | `--accent` | tomato `#ff6b45` | `#ff7a57` | main action, shopping tiles, first folder colour |
@@ -27,6 +27,8 @@ All the values below exist as CSS variables at the top of `index.html`. **Use th
 | `--berry` | `#ff9ccf` | same | the cookbook |
 | `--danger` | `#e23b4e` | `#ff6b7a` | overdue, delete |
 | `--soft` / `--soft-2` | light tomato / light periwinkle | dark versions | quiet highlight backgrounds |
+| `--m-ink` `--m-blue` `--m-white` `--m-pink` `--m-red` | the mascot's colours | same (fixed) | only the mascot |
+| `--m-halo` | none | `#ffffff` | the mascot's sticker outline in dark mode |
 | `--on-accent` | `#231d3a` | `#17142a` | text and doodles **on** tomato, periwinkle, lime and sun |
 
 Rules:
@@ -57,7 +59,7 @@ Rules:
 
 - Icons are simple **two-colour line doodles**: a 24×24 `viewBox`, `fill="none"`, `stroke="currentColor"`, round caps and joins, stroke width 2 (1.6 in the source is bumped to 2 by CSS). One colour is the line, the other is the block it sits on.
 - Add new icons next to the existing sets (`DOODLES`, `KIND_ICONS`, `NAV_ICONS`) and draw them the same way. No icon fonts, no image files, no copied artwork.
-- The mascot is our pair of mice with a little heart (`MASCOT`): a periwinkle mouse in front, a white mouse (`--card`) behind, berry ears and cheeks, tomato noses and heart. It appears in the header and on the sign-in, loading and home screens. Put it on new empty or welcome screens with `<span class="mascot hero"></span>`; don't redraw it.
+- The mascot is our pair of mice, head to head, with a little heart above (`MASCOT`): a periwinkle mouse and a white mouse leaning towards each other, berry ears and cheeks, tomato noses and heart. It keeps its light colours in both themes (the fixed `--m-*` variables, the only colours that don't change in dark mode); in dark mode a white sticker outline (`--m-halo`, `.m-halo`) goes round the whole thing. It appears in the header and on the sign-in, loading and home screens. Put it on new empty or welcome screens with `<span class="mascot hero"></span>`; don't redraw it.
 - The app icons (`icons/icon.svg`, `icons/icon-maskable.svg` and the PNGs made from them) show the same mice with the light colours written out. If the mascot changes, change both SVGs, render the PNGs again and bump `CACHE` in `sw.js`.
 - Emoji are not icons. Use a doodle where a picture stands for something.
 
