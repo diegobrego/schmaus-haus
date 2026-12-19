@@ -867,6 +867,50 @@
   #bday-dialog .three { display: grid; grid-template-columns: .9fr 2fr 1.2fr; gap: .5rem; }
   #bday-dialog textarea { min-height: 3.5rem; }
 
+  /* Notifications dialog: on/off switches (lime = on, like everything "chosen"). */
+  #notify-dialog h2:focus { outline: none; }
+  #notify-dialog .hint { margin: 0 0 .75rem; color: var(--muted); font-size: .9rem; }
+  #notify-dialog label .hint { margin: 0; font-weight: 500; font-size: .85rem; }
+  #notify-dialog fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  #notify-dialog fieldset:disabled { opacity: .5; }
+  #notify-dialog fieldset .hint { margin: .75rem 0 0; font-size: .85rem; }
+  .notify-note {
+    margin: 0 0 .75rem; padding: .6rem .8rem; border: var(--stroke) solid var(--edge); border-radius: var(--radius-s);
+    background: var(--soft); font-size: .9rem;
+  }
+  #notify-dialog label.switch-row {
+    display: flex; align-items: center; gap: .75rem; margin: .5rem 0 0; padding: .6rem .75rem; min-height: 44px;
+    border: var(--stroke) solid var(--line); border-radius: var(--radius-s); cursor: pointer; font-weight: 400;
+  }
+  #notify-dialog label.switch-row.main { margin-bottom: .75rem; border-color: var(--edge); box-shadow: var(--lift) var(--lift) 0 var(--shadow); }
+  #notify-dialog fieldset:disabled label.switch-row { cursor: default; }
+  .switch-icon { width: 2.4rem; height: 2.4rem; padding: .4rem; border-radius: 40% 55% 45% 60%;
+    background: var(--sun); color: var(--on-accent); border: var(--stroke) solid var(--edge); }
+  .switch-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .switch-text b { font: 800 1rem/1.25 var(--display); }
+  .switch-text small { color: var(--muted); font-size: .85rem; line-height: 1.3; }
+  input[role="switch"] {
+    appearance: none; flex: none; position: relative; width: 3.1rem; height: 1.8rem; margin: 0; cursor: inherit;
+    border: var(--stroke) solid var(--edge); border-radius: var(--pill); background: var(--line);
+    transition: background-color var(--quick);
+  }
+  input[role="switch"]::before {
+    content: ""; position: absolute; top: .15rem; left: .15rem; width: 1.2rem; height: 1.2rem;
+    border: var(--stroke) solid var(--edge); border-radius: 50%; background: var(--card);
+    transition: transform var(--quick) var(--bounce);
+  }
+  input[role="switch"]:checked { background: var(--lime); }
+  input[role="switch"]:checked::before { transform: translateX(1.3rem); }
+  input[role="switch"]:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+  .switch-extra { display: flex; align-items: center; gap: .6rem; margin: .35rem 0 0 .75rem; }
+  #notify-dialog .switch-extra label { margin: 0; font-weight: 600; font-size: .85rem; color: var(--muted); }
+  #notify-dialog .switch-extra select { width: auto; flex: 1; padding: .4rem .6rem; border-radius: var(--radius-s); }
+  #notify-dialog .switch-extra select:disabled { opacity: .5; }
+  #notify-dialog .actions { display: flex; justify-content: space-between; gap: .5rem; }
+  #n-done { margin-left: auto; }
+  #notify-btn { display: flex; align-items: center; padding: .25rem; color: var(--muted); }
+  #notify-btn .nav-icon { width: 1.3rem; height: 1.3rem; }
+
   /* People who switched animations off in their phone settings get a calm app. */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -884,6 +928,7 @@
   <div class="right">
     <div id="userbox" hidden>
       <span id="useremail"></span>
+      <button id="notify-btn" class="link" type="button" data-i18n-aria="notifyTitle"><span class="nav-icon" data-icon="bell"></span></button>
       <button id="signout" class="link" data-i18n="signOut">Sign out</button>
     </div>
     <button id="lang" class="link" type="button"></button>
@@ -1127,6 +1172,43 @@
   </form>
 </dialog>
 
+<!-- Push notifications for this device. Everything is off until you switch it on (see "Push notifications" in README). -->
+<dialog id="notify-dialog">
+  <form id="notify-form" method="dialog">
+    <h2 data-i18n="notifyTitle" tabindex="-1" autofocus>Benachrichtigungen</h2>
+    <p class="hint" data-i18n="notifyIntro"></p>
+    <p class="notify-note" id="n-note" role="status" hidden></p>
+    <label class="switch-row main">
+      <span class="nav-icon switch-icon" data-icon="bell"></span>
+      <span class="switch-text"><b data-i18n="notifyDevice">Auf diesem Gerät</b><small id="n-device-state"></small></span>
+      <input type="checkbox" role="switch" id="n-device">
+    </label>
+    <fieldset id="n-types" disabled>
+      <label for="n-person"><span data-i18n="notifyWho">Wer bist du?</span> <span class="hint" data-i18n="notifyWhoHint"></span></label>
+      <select id="n-person"></select>
+      <label class="switch-row">
+        <span class="switch-text"><b data-i18n="notifyMorning">Morgenübersicht</b><small data-i18n="notifyMorningDesc"></small></span>
+        <input type="checkbox" role="switch" id="n-morning">
+      </label>
+      <div class="switch-extra"><label for="n-morning-time" data-i18n="notifyMorningTime">Um</label><select id="n-morning-time"></select></div>
+      <label class="switch-row">
+        <span class="switch-text"><b data-i18n="notifyTasks">Aufgaben mit Uhrzeit</b><small data-i18n="notifyTasksDesc"></small></span>
+        <input type="checkbox" role="switch" id="n-tasks">
+      </label>
+      <div class="switch-extra"><label for="n-lead" data-i18n="notifyLead">Vorher</label><select id="n-lead"></select></div>
+      <label class="switch-row">
+        <span class="switch-text"><b data-i18n="notifyShop">Einkaufsliste</b><small data-i18n="notifyShopDesc"></small></span>
+        <input type="checkbox" role="switch" id="n-shopping">
+      </label>
+      <p class="hint" data-i18n="notifyLate"></p>
+    </fieldset>
+    <div class="actions">
+      <button type="button" id="n-test" data-i18n="notifyTest">Probe zeigen</button>
+      <button type="button" class="primary" id="n-done" data-i18n="notifyDone">Fertig</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="item-dialog">
   <form id="item-form" method="dialog">
     <h2 data-i18n="itemDetails">Item details</h2>
@@ -1188,7 +1270,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-  import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, increment }
+  import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, increment }
     from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
   // This config is not a secret: it only says which Firebase project to talk to.
@@ -1282,6 +1364,25 @@
       bdayName: "Wer?", bdayNamePlaceholder: "z. B. Oma Hilde", bdayDay: "Tag", bdayMonth: "Monat", bdayYear: "Jahr",
       bdayNotePlaceholder: "Geschenkidee, Lieblingskuchen…",
       bdayEmpty: "Noch keine Geburtstage. Trag den ersten ein, dann vergessen wir keinen mehr! 🎂",
+      notifyBtn: "🔔 Benachrichtigungen", notifyTitle: "Benachrichtigungen",
+      notifyIntro: "Schmaus Haus kann dir aufs Handy schreiben, auch wenn die App zu ist. Alles ist aus, bis du es hier einschaltest, und gilt nur für dieses Gerät.",
+      notifyDevice: "Auf diesem Gerät", notifyDeviceOff: "Aus. Du bekommst keine Benachrichtigungen.",
+      notifyDeviceOn: "An. Wähle unten, was du bekommen möchtest.", notifyWho: "Wer bist du?",
+      notifyWhoHint: "für die Aufgaben, die dir gehören",
+      notifyMorning: "Morgenübersicht", notifyMorningDesc: "Was heute ansteht: Aufgaben, Geburtstage, Abendessen",
+      notifyMorningTime: "Um", notifyTasks: "Aufgaben mit Uhrzeit", notifyTasksDesc: "Eine Erinnerung kurz vorher",
+      notifyLead: "Vorher", notifyLeadOpt: (n) => (n < 60 ? `${n} Min. vorher` : `${n / 60} Std. vorher`),
+      notifyShop: "Einkaufsliste", notifyShopDesc: "Wenn jemand anderes etwas dazuschreibt",
+      notifyTest: "Probe zeigen", notifyTestTitle: "Hallo von Schmaus Haus! 🐭",
+      notifyTestBody: "So sehen unsere Benachrichtigungen aus.", notifyDone: "Fertig",
+      notifyBusy: "Einen Moment…", notifySaved: "Gespeichert.",
+      notifyLate: "Kommt bis zu 15 Minuten später, weil der Server nur alle Viertelstunde nachschaut.",
+      notifyNoSetup: "Benachrichtigungen sind noch nicht eingerichtet. Die einmalige Einrichtung steht im README unter „Push notifications“.",
+      notifyIos: "Auf dem iPhone gehen Benachrichtigungen nur in der installierten App. Tippe in Safari auf „Teilen“ → „Zum Home-Bildschirm“, öffne die App von dort und schalte sie hier ein.",
+      notifyUnsupported: "Dieser Browser kann keine Benachrichtigungen empfangen.",
+      notifyBlocked: "Benachrichtigungen sind für Schmaus Haus blockiert. Erlaube sie in den Einstellungen des Browsers oder Handys und versuche es dann noch einmal.",
+      notifyOff: "Die Benachrichtigungen sind in der Datenbank noch nicht freigeschaltet. Füge die <code>notifyDevices</code>-Zeilen zu deinen Firestore-Regeln hinzu (siehe README).",
+      notifyFailed: "Das hat nicht geklappt. Prüfe deine Verbindung und versuche es noch einmal.",
       bdayOff: "Die Geburtstage sind in der Datenbank noch nicht freigeschaltet. Füge die <code>birthdays</code>-Zeilen zu deinen Firestore-Regeln hinzu (siehe README) und lade neu.",
       bdayGroups: { today: "Heute 🎉", soon: "Nächste 30 Tage", later: "Später im Jahr" },
       bdayTurns: (n) => `wird ${n}`, bdayToday: "Heute!", bdayTomorrow: "Morgen", bdayIn: (n) => `in ${n} Tagen`,
@@ -1402,6 +1503,25 @@
       bdayName: "Who?", bdayNamePlaceholder: "e.g. Grandma Hilde", bdayDay: "Day", bdayMonth: "Month", bdayYear: "Year",
       bdayNotePlaceholder: "Gift idea, favourite cake…",
       bdayEmpty: "No birthdays yet. Add the first one and we'll never forget one again! 🎂",
+      notifyBtn: "🔔 Notifications", notifyTitle: "Notifications",
+      notifyIntro: "Schmaus Haus can message your phone, even when the app is closed. Everything is off until you switch it on here, and it only applies to this device.",
+      notifyDevice: "On this device", notifyDeviceOff: "Off. You won't get any notifications.",
+      notifyDeviceOn: "On. Pick below what you'd like to get.", notifyWho: "Who are you?",
+      notifyWhoHint: "for the tasks that are yours",
+      notifyMorning: "Morning summary", notifyMorningDesc: "What's on today: tasks, birthdays, dinner",
+      notifyMorningTime: "At", notifyTasks: "Tasks with a time", notifyTasksDesc: "A reminder shortly before",
+      notifyLead: "Before", notifyLeadOpt: (n) => (n < 60 ? `${n} min before` : `${n / 60} h before`),
+      notifyShop: "Shopping list", notifyShopDesc: "When someone else adds something",
+      notifyTest: "Show a sample", notifyTestTitle: "Hello from Schmaus Haus! 🐭",
+      notifyTestBody: "This is what our notifications look like.", notifyDone: "Done",
+      notifyBusy: "One moment…", notifySaved: "Saved.",
+      notifyLate: "Can arrive up to 15 minutes late, because the server only checks every quarter of an hour.",
+      notifyNoSetup: "Notifications aren't set up yet. The one-time setup is in the README under \"Push notifications\".",
+      notifyIos: "On iPhone, notifications only work in the installed app. In Safari tap \"Share\" → \"Add to Home Screen\", open the app from there and switch them on here.",
+      notifyUnsupported: "This browser can't receive notifications.",
+      notifyBlocked: "Notifications are blocked for Schmaus Haus. Allow them in your browser or phone settings, then try again.",
+      notifyOff: "Notifications aren't switched on in the database yet. Add the <code>notifyDevices</code> lines to your Firestore rules (see README).",
+      notifyFailed: "That didn't work. Check your connection and try again.",
       bdayOff: "Birthdays aren't switched on in the database yet. Add the <code>birthdays</code> lines to your Firestore rules (see README), then reload.",
       bdayGroups: { today: "Today 🎉", soon: "Next 30 days", later: "Later this year" },
       bdayTurns: (n) => `turns ${n}`, bdayToday: "Today!", bdayTomorrow: "Tomorrow", bdayIn: (n) => `in ${n} days`,
@@ -1671,6 +1791,7 @@
     plan: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8 14.5h3M8 17h5.5"/>',
     bday: '<path d="M3.5 20h17"/><path d="M5.5 20v-6.5c0-1.1.9-2 2-2h9c1.1 0 2 .9 2 2V20"/><path d="M5.5 15.5c1.1.9 2.2.9 3.2 0s2.2-.9 3.3 0 2.2.9 3.3 0 2.1-.9 3.2 0"/><path d="M9 11.5V9M15 11.5V9"/><path d="M9 4.5c-.7.8-.9 1.6 0 2.3.8-.7.7-1.5 0-2.3zM15 4.5c-.7.8-.9 1.6 0 2.3.8-.7.7-1.5 0-2.3z"/>',
     menu: '<path d="M4.5 7h15M4.5 12h11M4.5 17h13"/>',
+    bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5c.5.7 1.2 1 2 1s1.5-.3 2-1"/><path d="M12 3.5v2"/>',
     idea: '<path d="M4.5 11h15v2.5c0 3.6-2.9 6.5-6.5 6.5h-2c-3.6 0-6.5-2.9-6.5-6.5z"/><path d="M3 11h18"/><path d="M9 7.5c-.7-1 .7-2 0-3M12.5 7.5c-.7-1 .7-2 0-3M16 7.5c-.7-1 .7-2 0-3"/>',
     cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><circle cx="9" cy="14.5" r=".6"/><circle cx="15" cy="14.5" r=".6"/><path d="m11 16.5 1 1 2-2.3"/>',
   };
@@ -1707,6 +1828,7 @@
       ...PAGES.filter((p) => p.cat === c.id).map(navLink))),
     el("div", { className: "menu-account" }, el("span", { id: "menu-email" }),
       el("button", { type: "button", className: "link", id: "menu-install", hidden: true, textContent: t("installApp"), onclick: install }),
+      el("button", { type: "button", className: "link", id: "menu-notify", textContent: t("notifyBtn"), onclick: () => openNotify() }),
       el("button", { type: "button", className: "link", textContent: t("signOut"), onclick: () => signOut(auth) })));
   $("tabs").ariaLabel = t("navLabel");
   $("menu-btn").querySelector(".nav-icon").innerHTML = navIcon("menu");
@@ -3863,6 +3985,194 @@
 
   // Ages and "in n days" change at midnight.
   setInterval(() => bdays.length && renderBdays(), 60 * 1000);
+
+  // ---------- push notifications ----------
+  // Each phone decides for itself, in Menü → Benachrichtigungen. Nothing is on until someone switches it on:
+  // then the phone asks for permission, gets a token from Firebase Cloud Messaging and saves it with its
+  // choices in "notifyDevices" (one document per phone). The GitHub Actions job (notify/send.mjs) reads
+  // those every 15 minutes and sends what's due. Switching the phone off deletes its document again.
+  //
+  // VAPID_KEY: Firebase console → Project settings → Cloud Messaging → Web Push certificates → the key pair.
+  // While it's empty, the dialog says notifications aren't set up yet.
+  const VAPID_KEY = "";
+  const FCM_SDK = "https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging.js";
+  const notifyRef = collection(db, "notifyDevices");
+  const notifyDialog = $("notify-dialog");
+  const MORNING_TIMES = ["06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00", "09:30", "10:00"];
+  const LEADS = [10, 15, 30, 60, 120];
+  // Every kind starts off; turning the phone on doesn't switch any of them on by itself.
+  const NOTIFY_DEFAULTS = { morning: false, morningTime: "07:00", tasks: false, taskLead: 30, shopping: false };
+  let notifyId = null;    // this phone's document id, kept in localStorage while it's switched on
+  try { notifyId = localStorage.getItem("notifyDevice"); } catch {}
+  let notifyData = null;  // this phone's saved settings, or null while it's off
+
+  for (const node of document.querySelectorAll("[data-icon]")) node.innerHTML = navIcon(node.dataset.icon);
+  $("notify-btn").title = t("notifyTitle");
+  $("notify-btn").onclick = () => openNotify();
+  $("n-person").replaceChildren(...PEOPLE.map(([id, name]) => el("option", { value: id, textContent: name })));
+  $("n-morning-time").replaceChildren(...MORNING_TIMES.map((x) => el("option", { value: x, textContent: x })));
+  $("n-lead").replaceChildren(...LEADS.map((n) => el("option", { value: n, textContent: t("notifyLeadOpt", n) })));
+
+  const canPush = () => "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+  const myName = () => auth.currentUser.displayName || auth.currentUser.email;
+  // Who this is, guessed from the Google name ("Anna Muster" → anna); can be changed in the dialog.
+  const guessPerson = () => {
+    const words = `${auth.currentUser?.displayName || ""} ${auth.currentUser?.email || ""}`.toLowerCase();
+    return PEOPLE.find(([id]) => words.includes(id))?.[0] || PEOPLE[0][0];
+  };
+  const forgetDevice = () => { notifyId = null; notifyData = null; try { localStorage.removeItem("notifyDevice"); } catch {} };
+
+  function notifyNote(text, html = false) {
+    const box = $("n-note");
+    box.hidden = !text;
+    if (html) box.innerHTML = text || ""; else box.textContent = text || "";
+  }
+
+  // Why this phone can't switch on (yet), or "" when it can.
+  function notifyBlocker() {
+    if (!VAPID_KEY) return t("notifyNoSetup");
+    if (!canPush()) return isIos && !isStandalone() ? t("notifyIos") : t("notifyUnsupported");
+    if (Notification.permission === "denied") return t("notifyBlocked");
+    return "";
+  }
+
+  function renderNotify() {
+    const on = !!notifyData, d = { ...NOTIFY_DEFAULTS, person: guessPerson(), ...notifyData };
+    $("n-device").checked = on;
+    $("n-device").disabled = !on && !!notifyBlocker();
+    $("n-device-state").textContent = t(on ? "notifyDeviceOn" : "notifyDeviceOff");
+    $("n-types").disabled = !on;
+    $("n-person").value = d.person;
+    $("n-morning").checked = !!d.morning;
+    $("n-morning-time").value = MORNING_TIMES.includes(d.morningTime) ? d.morningTime : NOTIFY_DEFAULTS.morningTime;
+    $("n-morning-time").disabled = !d.morning;
+    $("n-tasks").checked = !!d.tasks;
+    $("n-lead").value = String(LEADS.includes(Number(d.taskLead)) ? d.taskLead : NOTIFY_DEFAULTS.taskLead);
+    $("n-lead").disabled = !d.tasks;
+    $("n-shopping").checked = !!d.shopping;
+    $("n-test").hidden = !canPush() || Notification.permission !== "granted";
+  }
+
+  async function openNotify() {
+    setMenu(false);
+    notifyNote(notifyBlocker());
+    renderNotify();
+    history.pushState({ dialog: true }, "", location.hash);
+    notifyDialog.showModal();
+    // The saved settings: the job may have removed this phone (app uninstalled, permission taken back).
+    if (!notifyId) return;
+    try {
+      const snap = await getDoc(doc(notifyRef, notifyId));
+      if (snap.exists() && canPush() && Notification.permission === "granted") notifyData = snap.data();
+      else forgetDevice();
+    } catch (err) {
+      if (err.code === "permission-denied") notifyNote(t("notifyOff"), true);
+    }
+    renderNotify();
+  }
+  const closeNotify = () => closeDialog(notifyDialog);
+  notifyDialog.addEventListener("cancel", (e) => { e.preventDefault(); closeNotify(); });
+  $("n-done").onclick = closeNotify;
+
+  // A token from Firebase Cloud Messaging, through our own service worker (sw.js shows the messages).
+  async function fcmToken() {
+    const { getMessaging, getToken, isSupported } = await import(FCM_SDK);
+    if (!(await isSupported())) throw new Error("unsupported");
+    const reg = await navigator.serviceWorker.register("sw.js");
+    await navigator.serviceWorker.ready;
+    return getToken(getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+  }
+
+  async function switchDevice(on) {
+    $("n-device").disabled = true;
+    $("n-device-state").textContent = t("notifyBusy");
+    notifyNote("");
+    try {
+      if (on) {
+        if ((await Notification.requestPermission()) !== "granted") {
+          notifyNote(t("notifyBlocked"));
+          return;
+        }
+        const token = await fcmToken();
+        const id = notifyId || crypto.randomUUID();
+        const user = auth.currentUser;
+        const data = {
+          ...NOTIFY_DEFAULTS, person: $("n-person").value || guessPerson(),
+          token, uid: user.uid, name: myName(), email: user.email, lang,
+          tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin",
+          createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+        };
+        await setDoc(doc(notifyRef, id), data);
+        notifyId = id;
+        notifyData = data;
+        try { localStorage.setItem("notifyDevice", id); } catch {}
+      } else {
+        const id = notifyId;
+        forgetDevice();
+        if (id) await deleteDoc(doc(notifyRef, id));
+        import(FCM_SDK).then(({ getMessaging, deleteToken }) => deleteToken(getMessaging(app))).catch(() => {});
+      }
+    } catch (err) {
+      console.error(err);
+      notifyNote(err.code === "permission-denied" ? t("notifyOff") : t(err.message === "unsupported" ? "notifyUnsupported" : "notifyFailed"),
+        err.code === "permission-denied");
+    } finally {
+      renderNotify();
+    }
+  }
+  $("n-device").onchange = (e) => switchDevice(e.target.checked);
+
+  // Each switch and choice is saved straight away.
+  async function saveNotify(change) {
+    if (!notifyId || !notifyData) return;
+    Object.assign(notifyData, change);
+    renderNotify();
+    try {
+      await updateDoc(doc(notifyRef, notifyId), { ...change, updatedAt: serverTimestamp() });
+    } catch (err) {
+      console.error(err);
+      notifyNote(err.code === "permission-denied" ? t("notifyOff") : t("notifyFailed"), err.code === "permission-denied");
+    }
+  }
+  $("n-person").onchange = (e) => saveNotify({ person: e.target.value });
+  $("n-morning").onchange = (e) => saveNotify({ morning: e.target.checked });
+  $("n-morning-time").onchange = (e) => saveNotify({ morningTime: e.target.value });
+  $("n-tasks").onchange = (e) => saveNotify({ tasks: e.target.checked });
+  $("n-lead").onchange = (e) => saveNotify({ taskLead: Number(e.target.value) });
+  // Only things added from now on count, so switching it on doesn't bring a flood of old items.
+  $("n-shopping").onchange = (e) => saveNotify(e.target.checked ? { shopping: true, shoppingSince: serverTimestamp() } : { shopping: false });
+
+  // A sample shown by the phone itself, to see that notifications get through.
+  $("n-test").onclick = async () => {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification(t("notifyTestTitle"), { body: t("notifyTestBody"), icon: "icons/icon-192.png",
+        badge: "icons/icon-192.png", tag: "sample", data: { url: "./#home" } });
+    } catch (err) {
+      console.error(err);
+      notifyNote(t("notifyFailed"));
+    }
+  };
+
+  // Phones that switched on keep their token fresh (Firebase renews it now and then) and tell the job
+  // their current language and time zone. Phones that never switched on load nothing extra.
+  async function refreshNotify() {
+    if (!notifyId || !VAPID_KEY || !canPush() || Notification.permission !== "granted") return;
+    try {
+      const snap = await getDoc(doc(notifyRef, notifyId));
+      if (!snap.exists()) return forgetDevice();
+      notifyData = snap.data();
+      const token = await fcmToken();
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin";
+      if (token !== notifyData.token || lang !== notifyData.lang || tz !== notifyData.tz) {
+        await updateDoc(snap.ref, { token, lang, tz, name: myName(), updatedAt: serverTimestamp() });
+        Object.assign(notifyData, { token, lang, tz });
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  onAuthStateChanged(auth, (user) => { if (user) setTimeout(refreshNotify, 4000); else notifyData = null; });
 </script>
 </body>
 </html>

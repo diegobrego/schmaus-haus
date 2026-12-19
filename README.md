@@ -5,6 +5,7 @@ A small recipe book. Only people on your list can see or edit the recipes.
 - **index.html**: the whole cookbook.
 - **fonts/**: the font of the "Schmaus Haus" title (Bagel Fat One, free under the SIL Open Font License in `fonts/OFL.txt`). Upload it next to `index.html` too.
 - **manifest.webmanifest**, **sw.js** and **icons/**: make it installable as an app on your phone (see below). Upload them next to `index.html`.
+- **notify/** and **.github/workflows/notify.yml**: the job that sends push notifications (see "Push notifications"). They don't need uploading anywhere; GitHub runs them.
 - **firestore.rules**: the guest list. It goes into the Firebase console, not onto your website. Once it has real emails in it, don't upload it to a public GitHub repository.
 
 ## One-time Firebase setup
@@ -94,6 +95,15 @@ service cloud.firestore {
     match /birthdays/{birthdayId} {
       allow read, write: if isGuest();
     }
+
+    // Push notifications: each phone may only see and change its own entry.
+    match /notifyDevices/{deviceId} {
+      allow read: if isGuest() && (resource == null || resource.data.uid == request.auth.uid);
+      allow create: if isGuest() && request.resource.data.uid == request.auth.uid;
+      allow update: if isGuest() && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if isGuest() && resource.data.uid == request.auth.uid;
+    }
   }
 }
 ```
@@ -104,7 +114,53 @@ Who a task can be for (Diego, Anna or both) is set in `PEOPLE` near the top of t
 
 ### Reminders
 
-Tasks due today or overdue show a number on the to-do tab (red when something is overdue), a banner at the top of the list, and a reminder message once each time you open the app. Real push notifications on the phone while the app is closed would need more: Firebase Cloud Messaging with a service worker in the page, each phone's notification token saved in Firestore, and a scheduled Cloud Function (Blaze plan) that checks due tasks every morning and sends the message. On iPhone it also only works once the page is added to the home screen.
+Tasks due today or overdue show a number on the to-do tab (red when something is overdue), a banner at the top of the list, and a reminder message once each time you open the app. For messages on the phone while the app is closed, see **Push notifications** below.
+
+## Push notifications (Benachrichtigungen)
+
+Schmaus Haus can send three kinds of notification to the phone, each with its own switch:
+
+- **Morgenübersicht**: once a morning at the time you pick: tasks due today (yours and "both"), overdue tasks, birthdays and tonight's dinner. Nothing is sent on a day with nothing on.
+- **Aufgaben mit Uhrzeit**: a reminder 10 minutes to 2 hours before a task that has a time.
+- **Einkaufsliste**: when the other person adds something to the shopping list.
+
+**Everything is off by default.** Nothing is sent until (1) you do the one-time setup below and (2) someone opens **Menü → 🔔 Benachrichtigungen** on their phone (the bell next to "Abmelden" on a computer), switches on **Auf diesem Gerät**, allows notifications and then switches on the kinds they want. Each phone has its own settings, and switching the phone off deletes its entry again.
+
+How it works: the phone gets a token from Firebase Cloud Messaging and saves it with its choices in the Firestore collection `notifyDevices`. A GitHub Actions job (`.github/workflows/notify.yml`, code in `notify/`) runs every 15 minutes for free, checks what's due and sends it. So a message can arrive up to about 15 minutes late (GitHub sometimes runs scheduled jobs a bit late too). `sw.js` shows the messages and opens the right page when you tap one.
+
+On **iPhone** it only works in the installed app (Safari → Teilen → Zum Home-Bildschirm, iOS 16.4 or newer). On **Android** it works in Chrome, installed or not.
+
+### One-time setup
+
+1. **Web push key (VAPID).** In the [Firebase console](https://console.firebase.google.com/) open the project → ⚙️ **Project settings** (Projekteinstellungen) → **Cloud Messaging** → **Web configuration** / **Web Push certificates** → **Generate key pair**. Copy the long key and paste it into `index.html` at `const VAPID_KEY = "";` (between the quotes). This key is public, it's fine in the repository.
+2. **Firestore rules.** Add the `notifyDevices` block to your rules (the full file is above under "Switching on the meal plan…"), paste it into **Firestore Database → Rules** and click **Publish**. No rule is needed for `notifyState`: only the job uses it.
+3. **Service account key for the job.** In ⚙️ **Project settings → Service accounts** click **Generate new private key** and confirm. A `.json` file downloads. Keep it secret and never upload it to the repository.
+4. **Give the key to GitHub.** In the repository on GitHub: **Settings → Secrets and variables → Actions → Secrets → New repository secret**. Name: `FIREBASE_SERVICE_ACCOUNT`, value: the whole content of the `.json` file. Save, then delete the downloaded file from your computer.
+5. **Switch the job on.** Same page, tab **Variables → New repository variable**. Name: `NOTIFY_ON`, value: `true`. (Without it the job is skipped and sends nothing. Delete it or set it to `false` to stop all notifications at once.)
+6. **Try it.** Open **Actions → Benachrichtigungen senden → Run workflow** once and check that it runs green. Then switch notifications on in the app on your phone; **Probe zeigen** shows a sample right away.
+
+Good to know:
+
+- GitHub pauses scheduled jobs in a public repository after 60 days without any commit. If notifications stop after a quiet couple of months, open **Actions → Benachrichtigungen senden** and click **Enable workflow**.
+- If a phone uninstalls the app or blocks notifications, the job notices on its next message and removes that phone's entry.
+- Who a task belongs to comes from **Wer bist du?** in the dialog (Diego or Anna, from `PEOPLE` in `index.html`).
+
+To test the message logic: `cd notify && npm install && npm test`. To see what would be sent without sending anything: `DRY_RUN=1 FIREBASE_SERVICE_ACCOUNT="$(cat key.json)" node send.mjs`.
+
+### What a device looks like in the database
+
+Collection `notifyDevices`, one document per phone that switched notifications on:
+
+| Field | Example |
+|---|---|
+| `token` | the phone's Firebase Cloud Messaging token |
+| `uid`, `name`, `email` | whose phone it is (`name` is used to skip your own shopping list additions) |
+| `person` | `diego` or `anna`, for the task reminders |
+| `lang`, `tz` | `de`, `Europe/Berlin`: language and time zone of the messages |
+| `morning`, `morningTime` | `false`, `07:00` |
+| `tasks`, `taskLead` | `false`, `30` (minutes before) |
+| `shopping`, `shoppingSince` | `false`, and since when it's on |
+| `lastMorning` | the day the last morning summary went out (set by the job) |
 
 ## Adding or removing someone
 

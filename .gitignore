@@ -1,2 +1,5 @@
 # The guest list lives in the Firebase console, not on the public website.
 firestore.rules
+
+# Packages for the notification job (installed by the GitHub Actions run).
+node_modules/
