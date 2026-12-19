@@ -128,8 +128,9 @@ Collection `recipes`, one document per recipe:
 | `createdAt`, `updatedAt` | set by the server |
 | `favourite` | `true` when someone hearted it (shared by everyone) |
 | `url` | link to where the recipe came from (optional) |
+| `tags` | list of tags such as `["Pasta", "Schnell"]` (optional; older recipes have none) |
 
-If your recipes block in `firestore.rules` limits which fields a recipe may have, add `url` to that list.
+If your recipes block in `firestore.rules` limits which fields a recipe may have, add `url` and `tags` to that list.
 
 ## Scanning recipes and importing them from a link
 
