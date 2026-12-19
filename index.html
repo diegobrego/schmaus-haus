@@ -19,6 +19,8 @@
 <script>
   // Apply the saved theme before anything is drawn, so the page doesn't flash white.
   try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  // The display size from Einstellungen (this device only): everything is sized in rem, so one root font size scales it all.
+  try { const s = Number(localStorage.getItem("scale")); if (s) document.documentElement.style.fontSize = s + "%"; } catch {}
   // Chrome offers to install the app once; keep that offer for our own "App installieren" button.
   window.installPrompt = null;
   addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.installPrompt = e; dispatchEvent(new Event("installable")); });
@@ -232,7 +234,8 @@
     margin: 1.5rem 0 .6rem; color: var(--muted);
     font: 600 .78rem/1 var(--sans); letter-spacing: .07em; text-transform: uppercase;
   }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: .5rem; }
+  /* In rem, so the tiles shrink with the display size: at "Klein" four fit in a row on a phone. */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); gap: .5rem; }
   .tile {
     position: relative; aspect-ratio: 1; padding: .4rem; border: none; border-radius: var(--radius);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem;
@@ -437,11 +440,11 @@
   button.link:hover, #toast button:hover, .todo .open:hover, .slot .x:hover { transform: none; box-shadow: none; }
   button.link { font-weight: 700; }
   .todo .open { border-radius: 0; }   /* it clips its text, so no pill corners */
-  #lang, #theme {
+  #lang, #theme, #settings-btn {
     width: 2.3rem; height: 2.3rem; padding: 0; display: grid; place-items: center;
     border: var(--stroke) solid var(--edge); border-radius: 50%; background: var(--soft-2); color: var(--ink);
   }
-  #lang, #theme { flex: none; }
+  #lang, #theme, #settings-btn { flex: none; }
   #lang { font-size: .78rem; }
   #theme { font-size: 1.05rem; }
   header .right { gap: .5rem; }
@@ -726,7 +729,7 @@
   @media (max-width: 480px) {
     header { gap: .5rem; }
     header .right { gap: .35rem; }
-    #lang, #theme { width: 2rem; height: 2rem; }
+    #lang, #theme, #settings-btn { width: 2rem; height: 2rem; }
     #menu-btn { padding: .35rem .6rem; gap: .3rem; }
     #menu-btn [data-i18n="menu"] { font-size: .9rem; }
     #userbox { display: none; }
@@ -907,22 +910,22 @@
   #fb-dialog textarea { min-height: 6rem; }
 
   /* Notifications dialog: on/off switches (lime = on, like everything "chosen"). */
-  #notify-dialog h2:focus { outline: none; }
-  #notify-dialog .hint { margin: 0 0 .75rem; color: var(--muted); font-size: .9rem; }
-  #notify-dialog label .hint { margin: 0; font-weight: 500; font-size: .85rem; }
-  #notify-dialog fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-  #notify-dialog fieldset:disabled { opacity: .5; }
-  #notify-dialog fieldset .hint { margin: .75rem 0 0; font-size: .85rem; }
+  #settings-dialog h2:focus { outline: none; }
+  #settings-dialog .hint { margin: 0 0 .75rem; color: var(--muted); font-size: .9rem; }
+  #settings-dialog label .hint { margin: 0; font-weight: 500; font-size: .85rem; }
+  #settings-dialog fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  #settings-dialog fieldset:disabled { opacity: .5; }
+  #settings-dialog fieldset .hint { margin: .75rem 0 0; font-size: .85rem; }
   .notify-note {
     margin: 0 0 .75rem; padding: .6rem .8rem; border: var(--stroke) solid var(--edge); border-radius: var(--radius-s);
     background: var(--soft); font-size: .9rem;
   }
-  #notify-dialog label.switch-row {
+  #settings-dialog label.switch-row {
     display: flex; align-items: center; gap: .75rem; margin: .5rem 0 0; padding: .6rem .75rem; min-height: 44px;
     border: var(--stroke) solid var(--line); border-radius: var(--radius-s); cursor: pointer; font-weight: 400;
   }
-  #notify-dialog label.switch-row.main { margin-bottom: .75rem; border-color: var(--edge); box-shadow: var(--lift) var(--lift) 0 var(--shadow); }
-  #notify-dialog fieldset:disabled label.switch-row { cursor: default; }
+  #settings-dialog label.switch-row.main { margin-bottom: .75rem; border-color: var(--edge); box-shadow: var(--lift) var(--lift) 0 var(--shadow); }
+  #settings-dialog fieldset:disabled label.switch-row { cursor: default; }
   .switch-icon { width: 2.4rem; height: 2.4rem; padding: .4rem; border-radius: 40% 55% 45% 60%;
     background: var(--sun); color: var(--on-accent); border: var(--stroke) solid var(--edge); }
   .switch-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
@@ -942,13 +945,26 @@
   input[role="switch"]:checked::before { transform: translateX(1.3rem); }
   input[role="switch"]:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
   .switch-extra { display: flex; align-items: center; gap: .6rem; margin: .35rem 0 0 .75rem; }
-  #notify-dialog .switch-extra label { margin: 0; font-weight: 600; font-size: .85rem; color: var(--muted); }
-  #notify-dialog .switch-extra select { width: auto; flex: 1; padding: .4rem .6rem; border-radius: var(--radius-s); }
-  #notify-dialog .switch-extra select:disabled { opacity: .5; }
-  #notify-dialog .actions { display: flex; justify-content: space-between; gap: .5rem; }
+  #settings-dialog .switch-extra label { margin: 0; font-weight: 600; font-size: .85rem; color: var(--muted); }
+  #settings-dialog .switch-extra select { width: auto; flex: 1; padding: .4rem .6rem; border-radius: var(--radius-s); }
+  #settings-dialog .switch-extra select:disabled { opacity: .5; }
+  #settings-dialog .actions { display: flex; justify-content: space-between; gap: .5rem; }
   #n-done { margin-left: auto; }
-  #notify-btn { display: flex; align-items: center; padding: .25rem; color: var(--muted); }
-  #notify-btn .nav-icon { width: 1.3rem; height: 1.3rem; }
+  #settings-btn .nav-icon { width: 1.25rem; height: 1.25rem; }
+  /* Settings: each choice is a row of pills, the picked one lime. */
+  #settings-dialog .set-label { margin: 1rem 0 .4rem; font: 800 1rem/1.25 var(--display); }
+  #settings-dialog .set-label small { display: block; font: 500 .85rem/1.3 var(--sans); color: var(--muted); }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .4rem; }
+  .seg button { min-height: 44px; padding: .2rem .4rem; font-size: .9rem; line-height: 1.15; }
+  .seg button[aria-pressed="true"] { background: var(--lime); color: var(--on-accent); }
+  #settings-dialog .set-notify { margin-top: 1.5rem; padding-top: 1rem; border-top: var(--stroke) dashed var(--line); }
+  #settings-dialog .set-account {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem;
+    margin: 1.25rem 0 0; padding-top: 1rem; border-top: var(--stroke) dashed var(--line); color: var(--muted); font-size: .85rem;
+  }
+  #settings-dialog .set-account b { color: var(--ink); overflow-wrap: anywhere; }
+  #settings-dialog .set-account button { min-height: 44px; padding: 0 .25rem; }
+  #settings-dialog .set-notify h3 { margin: 0 0 .4rem; font: 800 1.1rem/1.25 var(--display); }
 
   /* People who switched animations off in their phone settings get a calm app. */
   @media (prefers-reduced-motion: reduce) {
@@ -967,11 +983,10 @@
   <div class="right">
     <div id="userbox" hidden>
       <span id="useremail"></span>
-      <button id="notify-btn" class="link" type="button" data-i18n-aria="notifyTitle"><span class="nav-icon" data-icon="bell"></span></button>
-      <button id="signout" class="link" data-i18n="signOut">Sign out</button>
     </div>
     <button id="lang" class="link" type="button"></button>
     <button id="theme" class="link" type="button"></button>
+    <button id="settings-btn" class="link" type="button" hidden><span class="nav-icon" data-icon="settings"></span></button>
     <button id="menu-btn" type="button" hidden aria-expanded="false" aria-controls="tabs"><span class="nav-icon" data-icon="menu"></span><span data-i18n="menu">Menü</span></button>
   </div>
   <!-- Main menu: links in the header on wide screens, a drop-down behind the Menü button on phones.
@@ -1242,10 +1257,20 @@
   </form>
 </dialog>
 
-<!-- Push notifications for this device. Everything is off until you switch it on (see "Push notifications" in README). -->
-<dialog id="notify-dialog">
-  <form id="notify-form" method="dialog">
-    <h2 data-i18n="notifyTitle" tabindex="-1" autofocus>Benachrichtigungen</h2>
+<!-- Settings for this device: display size, language, theme, and push notifications.
+     Everything here is kept on the phone (localStorage); only notifications are saved in Firestore (see "Push notifications" in README). -->
+<dialog id="settings-dialog">
+  <form id="settings-form" method="dialog">
+    <h2 data-i18n="settingsTitle" tabindex="-1" autofocus>Einstellungen</h2>
+    <p class="hint" data-i18n="settingsIntro"></p>
+    <p class="set-label" id="s-scale-label"><span data-i18n="scaleTitle">Größe</span><small data-i18n="scaleDesc"></small></p>
+    <div class="seg" id="s-scale" role="group" aria-labelledby="s-scale-label"></div>
+    <p class="set-label" id="s-theme-label" data-i18n="themeTitle">Design</p>
+    <div class="seg" id="s-theme" role="group" aria-labelledby="s-theme-label"></div>
+    <p class="set-label" id="s-lang-label" data-i18n="langTitle">Sprache</p>
+    <div class="seg" id="s-lang" role="group" aria-labelledby="s-lang-label"></div>
+    <div class="set-notify">
+    <h3 data-i18n="notifyTitle">Benachrichtigungen</h3>
     <p class="hint" data-i18n="notifyIntro"></p>
     <p class="notify-note" id="n-note" role="status" hidden></p>
     <label class="switch-row main">
@@ -1272,6 +1297,9 @@
       </label>
       <p class="hint" data-i18n="notifyLate"></p>
     </fieldset>
+    </div>
+    <p class="set-account"><span><span data-i18n="signedInAs">Angemeldet als</span> <b id="s-email"></b></span>
+      <button type="button" id="signout" class="link" data-i18n="signOut">Abmelden</button></p>
     <div class="actions">
       <button type="button" id="n-test" data-i18n="notifyTest">Probe zeigen</button>
       <button type="button" class="primary" id="n-done" data-i18n="notifyDone">Fertig</button>
@@ -1370,7 +1398,7 @@
   // German is the default. Every text the app shows must exist in both languages here.
   const STRINGS = {
     de: {
-      signOut: "Abmelden", tabBook: "📖 Kochbuch", tabList: "🛒 Einkaufsliste", loading: "Lädt…",
+      signedInAs: "Angemeldet als", signOut: "Abmelden", tabBook: "📖 Kochbuch", tabList: "🛒 Einkaufsliste", loading: "Lädt…",
       signedOut: "Unser Familienkochbuch. Melde dich an, um es zu öffnen.", signIn: "Mit Google anmelden",
       denied1: "Du bist angemeldet als", denied2: ", aber dieses Konto steht noch nicht auf der Gästeliste.",
       denied3: "Bitte die Person, die das Kochbuch verwaltet, dich hinzuzufügen, und lade die Seite dann neu.",
@@ -1454,7 +1482,13 @@
       fbCopy: "📋 Offene Punkte kopieren", fbCopyHead: (n) => `Schmaus Haus – offene Punkte (${n})`,
       fbCopied: (n) => `Kopiert! ${n} ${n === 1 ? "offener Punkt" : "offene Punkte"} 📋`,
       fbCopyFailed: "Kopieren hat nicht geklappt. Versuch es noch einmal.",
-      notifyBtn: "🔔 Benachrichtigungen", notifyTitle: "Benachrichtigungen",
+      settingsBtn: "⚙️ Einstellungen", settingsTitle: "Einstellungen",
+      settingsIntro: "Gilt nur für dieses Gerät.",
+      scaleTitle: "Größe", scaleDesc: "Macht alles kleiner oder größer, Schrift, Knöpfe und Kacheln.",
+      scaleXs: "Sehr klein", scaleS: "Klein", scaleM: "Normal", scaleL: "Groß",
+      themeTitle: "Design", themeAutoShort: "Wie Handy", themeLightShort: "Hell", themeDarkShort: "Dunkel",
+      langTitle: "Sprache",
+      notifyTitle: "Benachrichtigungen",
       notifyIntro: "Schmaus Haus kann dir aufs Handy schreiben, auch wenn die App zu ist. Alles ist aus, bis du es hier einschaltest, und gilt nur für dieses Gerät.",
       notifyDevice: "Auf diesem Gerät", notifyDeviceOff: "Aus. Du bekommst keine Benachrichtigungen.",
       notifyDeviceOn: "An. Wähle unten, was du bekommen möchtest.", notifyWho: "Wer bist du?",
@@ -1531,7 +1565,7 @@
         "Vorrat & Konserven", "Gewürze & Backen", "Tiefkühl", "Süßes & Snacks", "Getränke", "Haushalt", "Pflege", "Sonstiges"],
     },
     en: {
-      signOut: "Sign out", tabBook: "📖 Cookbook", tabList: "🛒 Shopping list", loading: "Loading…",
+      signedInAs: "Signed in as", signOut: "Sign out", tabBook: "📖 Cookbook", tabList: "🛒 Shopping list", loading: "Loading…",
       signedOut: "Our family recipe book. Sign in to open it.", signIn: "Sign in with Google",
       denied1: "You're signed in as", denied2: ", but that account isn't on the guest list yet.",
       denied3: "Ask whoever runs the cookbook to add you, then reload this page.",
@@ -1615,7 +1649,13 @@
       fbCopy: "📋 Copy open items", fbCopyHead: (n) => `Schmaus Haus – open items (${n})`,
       fbCopied: (n) => `Copied! ${n} open ${n === 1 ? "item" : "items"} 📋`,
       fbCopyFailed: "Copying didn't work. Please try again.",
-      notifyBtn: "🔔 Notifications", notifyTitle: "Notifications",
+      settingsBtn: "⚙️ Settings", settingsTitle: "Settings",
+      settingsIntro: "Only applies to this device.",
+      scaleTitle: "Size", scaleDesc: "Makes everything smaller or bigger: text, buttons and tiles.",
+      scaleXs: "Very small", scaleS: "Small", scaleM: "Normal", scaleL: "Large",
+      themeTitle: "Theme", themeAutoShort: "Like phone", themeLightShort: "Light", themeDarkShort: "Dark",
+      langTitle: "Language",
+      notifyTitle: "Notifications",
       notifyIntro: "Schmaus Haus can message your phone, even when the app is closed. Everything is off until you switch it on here, and it only applies to this device.",
       notifyDevice: "On this device", notifyDeviceOff: "Off. You won't get any notifications.",
       notifyDeviceOn: "On. Pick below what you'd like to get.", notifyWho: "Who are you?",
@@ -1912,6 +1952,7 @@
     bday: '<path d="M3.5 20h17"/><path d="M5.5 20v-6.5c0-1.1.9-2 2-2h9c1.1 0 2 .9 2 2V20"/><path d="M5.5 15.5c1.1.9 2.2.9 3.2 0s2.2-.9 3.3 0 2.2.9 3.3 0 2.1-.9 3.2 0"/><path d="M9 11.5V9M15 11.5V9"/><path d="M9 4.5c-.7.8-.9 1.6 0 2.3.8-.7.7-1.5 0-2.3zM15 4.5c-.7.8-.9 1.6 0 2.3.8-.7.7-1.5 0-2.3z"/>',
     feedback: '<path d="M4.5 6.5c0-1.1.9-2 2-2h11c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2H11l-4 3.5v-3.5h-.5c-1.1 0-2-.9-2-2z"/><path d="M12 13.3c-1.6-1.2-3-2.2-3-3.6 0-.9.7-1.6 1.5-1.6.7 0 1.2.4 1.5 1 .3-.6.8-1 1.5-1 .8 0 1.5.7 1.5 1.6 0 1.4-1.4 2.4-3 3.6z"/>',
     menu: '<path d="M4.5 7h15M4.5 12h11M4.5 17h13"/>',
+    settings: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
     bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5c.5.7 1.2 1 2 1s1.5-.3 2-1"/><path d="M12 3.5v2"/>',
     idea: '<path d="M4.5 11h15v2.5c0 3.6-2.9 6.5-6.5 6.5h-2c-3.6 0-6.5-2.9-6.5-6.5z"/><path d="M3 11h18"/><path d="M9 7.5c-.7-1 .7-2 0-3M12.5 7.5c-.7-1 .7-2 0-3M16 7.5c-.7-1 .7-2 0-3"/>',
     cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><circle cx="9" cy="14.5" r=".6"/><circle cx="15" cy="14.5" r=".6"/><path d="m11 16.5 1 1 2-2.3"/>',
@@ -1951,7 +1992,7 @@
       ...PAGES.filter((p) => p.cat === c.id).map(navLink))),
     el("div", { className: "menu-account" }, el("span", { id: "menu-email" }),
       el("button", { type: "button", className: "link", id: "menu-install", hidden: true, textContent: t("installApp"), onclick: install }),
-      el("button", { type: "button", className: "link", id: "menu-notify", textContent: t("notifyBtn"), onclick: () => openNotify() }),
+      el("button", { type: "button", className: "link", id: "menu-settings", textContent: t("settingsBtn"), onclick: () => openNotify() }),
       el("button", { type: "button", className: "link", textContent: t("signOut"), onclick: () => signOut(auth) })));
   $("tabs").ariaLabel = t("navLabel");
   $("menu-btn").querySelector(".nav-icon").innerHTML = navIcon("menu");
@@ -2224,6 +2265,29 @@
     location.reload();
   };
 
+  // ---------- settings (this device) ----------
+  // Display size: the root font size in percent; every size in the CSS is in rem, so it all scales.
+  // "Klein" fits four shopping tiles in a row on a 390px phone, "Sehr klein" even on a 360px one.
+  const SCALES = [[80, "scaleXs"], [87.5, "scaleS"], [100, "scaleM"], [112.5, "scaleL"]];
+  const currentScale = () => parseFloat(document.documentElement.style.fontSize) || 100;
+  function setScale(pct) {
+    document.documentElement.style.fontSize = pct === 100 ? "" : pct + "%";
+    try { pct === 100 ? localStorage.removeItem("scale") : localStorage.setItem("scale", String(pct)); } catch {}
+  }
+  const segButtons = (box, options, isOn, pick) => $(box).replaceChildren(...options.map(([value, label]) =>
+    el("button", { type: "button", textContent: label, ariaPressed: String(isOn(value)),
+      onclick: () => { pick(value); renderSettings(); } })));
+  function renderSettings() {
+    segButtons("s-scale", SCALES.map(([v, k]) => [v, t(k)]), (v) => v === currentScale(), setScale);
+    segButtons("s-theme", [["auto", t("themeAutoShort")], ["light", t("themeLightShort")], ["dark", t("themeDarkShort")]],
+      (v) => v === (document.documentElement.dataset.theme || "auto"), setTheme);
+    segButtons("s-lang", [["de", "Deutsch"], ["en", "English"]], (v) => v === lang, (v) => {
+      if (v === lang) return;
+      try { localStorage.setItem("lang", v); } catch {}
+      location.reload();
+    });
+  }
+
   // ---------- signing in ----------
 
   $("signin").onclick = async () => {
@@ -2249,9 +2313,12 @@
     openId = editingId = null;
 
     $("userbox").hidden = !user;
+    // Signed in, language and theme live in Einstellungen; before that they stay as buttons in the header.
+    $("settings-btn").hidden = !user;
+    $("lang").hidden = $("theme").hidden = !!user;
     if (!user) return show("signedout");
 
-    $("useremail").textContent = $("menu-email").textContent = user.email;
+    $("useremail").textContent = $("menu-email").textContent = $("s-email").textContent = user.email;
     show("loading");
 
     // Live view of the recipes collection. The security rules refuse this for anyone not on the list.
@@ -4419,7 +4486,7 @@
   };
 
   // ---------- push notifications ----------
-  // Each phone decides for itself, in Menü → Benachrichtigungen. Nothing is on until someone switches it on:
+  // Each phone decides for itself, in Einstellungen → Benachrichtigungen. Nothing is on until someone switches it on:
   // then the phone asks for permission, gets a token from Firebase Cloud Messaging and saves it with its
   // choices in "notifyDevices" (one document per phone). The GitHub Actions job (notify/send.mjs) reads
   // those every 15 minutes and sends what's due. Switching the phone off deletes its document again.
@@ -4429,7 +4496,7 @@
   const VAPID_KEY = "BN_muSkU2fmlLFOoZWEdxPDw9aw2q1bKK38gLZ_yVNMqKf4cWPUsS9M_cDoTg6EYUd_mD1xtB8SZSub1phh6ooo";
   const FCM_SDK = "https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging.js";
   const notifyRef = collection(db, "notifyDevices");
-  const notifyDialog = $("notify-dialog");
+  const notifyDialog = $("settings-dialog");
   const MORNING_TIMES = ["06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00", "09:30", "10:00"];
   const LEADS = [10, 15, 30, 60, 120];
   // Every kind starts off; turning the phone on doesn't switch any of them on by itself.
@@ -4439,8 +4506,8 @@
   let notifyData = null;  // this phone's saved settings, or null while it's off
 
   for (const node of document.querySelectorAll("[data-icon]")) node.innerHTML = navIcon(node.dataset.icon);
-  $("notify-btn").title = t("notifyTitle");
-  $("notify-btn").onclick = () => openNotify();
+  $("settings-btn").title = $("settings-btn").ariaLabel = t("settingsTitle");
+  $("settings-btn").onclick = () => openNotify();
   $("n-person").replaceChildren(...PEOPLE.map(([id, name]) => el("option", { value: id, textContent: name })));
   $("n-morning-time").replaceChildren(...MORNING_TIMES.map((x) => el("option", { value: x, textContent: x })));
   $("n-lead").replaceChildren(...LEADS.map((n) => el("option", { value: n, textContent: t("notifyLeadOpt", n) })));
@@ -4485,8 +4552,10 @@
     $("n-test").hidden = !canPush() || Notification.permission !== "granted";
   }
 
+  // Einstellungen: the display size, theme and language (kept on this phone), then the notifications below.
   async function openNotify() {
     setMenu(false);
+    renderSettings();
     notifyNote(notifyBlocker());
     renderNotify();
     history.pushState({ dialog: true }, "", location.hash);

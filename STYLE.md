@@ -54,7 +54,9 @@ Rules:
 - Recipe cards look like folders: a coloured tab on top, cycling tomato → periwinkle → lime → sun.
 - Spacing steps: .25, .5, .75, 1, 1.25, 1.5 rem. Cards have about 1rem padding and .9rem gaps between them. Content is at most 760px wide.
 - Touch targets are at least 44×44px.
-- On/off settings use the switch (`input[role="switch"]` inside a `.switch-row`, as in the notifications dialog): grey when off, lime when on. Everything a person can switch on starts off.
+- On/off settings use the switch (`input[role="switch"]` inside a `.switch-row`, as in the notifications part of Einstellungen): grey when off, lime when on. Everything a person can switch on starts off.
+- Choices between a few options (display size, theme, language in Einstellungen) are a row of pills (`.seg`), the picked one lime.
+- Device settings live in **Einstellungen** (the slider button in the header, `#settings-dialog`) and are kept on the phone in `localStorage`, except notifications. The display size sets the root font size, so size everything in `rem` (not `px`) so it scales with it.
 
 ## 5. Icons and illustrations
 
