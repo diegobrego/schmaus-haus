@@ -3596,45 +3596,53 @@
   // ---------- leftovers: recipes that use up the rest of a big pack ----------
   // Only ingredients that usually come in bigger packs than one meal needs and spoil within days
   // (a 1 kg bag of carrots, a cup of cream, a bunch of parsley). Pasta, rice, meat, onions or spices
-  // are left out on purpose: they're used up or keep for weeks. Same word rules as CATALOG:
-  // "=" must be a whole word; the second list holds words that rule a line out ("Tomatenmark").
+  // are left out on purpose: they're used up or keep for weeks.
+  // Matching works on whole words, because German glues words together and the last part decides
+  // what it is ("Knoblauch" is garlic, not leek). A plain word must START a word in the line
+  // ("tomate" finds "Tomaten", not "Knoblauch" for "lauch"); "=" must be the whole word; "-" may sit
+  // anywhere in a word, only for safe compounds ("-tomate" finds "Cherrytomaten"); words with a
+  // space are looked for as a phrase. The second list rules a line out ("Tomatenmark", "1 TL Paprika").
   const BULK = [
-    ["Karotten", "karotte|möhre|möhrchen|carrot"],
-    ["Tomaten", "tomate|tomato", "tomatenmark|passiert|passata|dose|stückig|soße|sauce|ketchup|paste"],
-    ["Kartoffeln", "kartoffel|potato", "süßkartoffel|sweet potato|püree|kloß|knödel|stärke|starch"],
-    ["Kohl", "weißkohl|rotkohl|wirsing|spitzkohl|chinakohl|grünkohl|=kohl|weißkraut|rotkraut|blaukraut|=kraut|cabbage|=kale", "sauerkraut"],
+    ["Karotten", "-karotte|-möhre|möhrchen|carrot"],
+    ["Tomaten", "-tomate|tomato", "-tomatenmark|passiert|passata|dose|stückig|-soße|-sauce|ketchup|paste|-pizzatomate"],
+    ["Kartoffeln", "-kartoffel|potato", "-süßkartoffel|sweet potato|-püree|-kloß|-klöße|-knödel|-stärke|starch|-pulver"],
+    ["Kohl", "weißkohl|rotkohl|wirsing|spitzkohl|chinakohl|grünkohl|=kohl|weißkraut|rotkraut|blaukraut|=kraut|cabbage|=kale"],
     ["Blumenkohl", "blumenkohl|cauliflower"],
-    ["Sellerie", "sellerie|celery"],
-    ["Lauch", "lauch|porree|=leek|leeks", "schnittlauch|bärlauch|lauchzwiebel"],
+    ["Sellerie", "-sellerie|celery", "-salz|salt"],
+    ["Lauch", "lauch|porree|=leek|leeks", "lauchzwiebel"],
     ["Frühlingszwiebeln", "frühlingszwiebel|lauchzwiebel|spring onion|scallion"],
-    ["Paprika", "paprika|bell pepper", "pulver|edelsüß|rosenscharf|geräuchert|gewürz|=tl|powder"],
-    ["Kürbis", "kürbis|hokkaido|butternut|pumpkin|squash", "kerne|seeds"],
+    ["Paprika", "paprika|spitzpaprika|bell pepper", "-pulver|edelsüß|rosenscharf|geräuchert|-gewürz|=tl|powder"],
+    ["Kürbis", "-kürbis|hokkaido|butternut|pumpkin|squash", "-kerne|-kernöl|seeds"],
     ["Rote Bete", "rote bete|rote beete|beetroot"],
-    ["Spinat", "spinat|spinach"],
+    ["Spinat", "-spinat|spinach"],
     ["Rucola", "rucola|rauke|rocket|arugula"],
-    ["Champignons", "champignon|pilz|mushroom"],
-    ["Ingwer", "ingwer|ginger", "pulver|gemahlen|powder|ground"],
-    ["Petersilie", "petersilie|parsley", "getrocknet|gerebelt|dried"],
-    ["Koriander", "koriandergrün|=koriander|cilantro|coriander leaves", "samen|gemahlen|seeds|ground|=tl"],
-    ["Basilikum", "basilikum|basil", "getrocknet|gerebelt|dried"],
-    ["Dill", "=dill", "getrocknet|gerebelt|dried"],
+    ["Champignons", "-champignon|-pilz|mushroom", "-fond|-brühe|getrocknet|dried"],
+    ["Ingwer", "ingwer|ginger", "-pulver|gemahlen|powder|ground"],
+    ["Petersilie", "-petersilie|parsley", "getrocknet|gerebelt|dried"],
+    ["Koriander", "koriandergrün|=koriander|cilantro|coriander leaves", "-samen|gemahlen|seeds|ground|=tl"],
+    ["Basilikum", "-basilikum|basil", "getrocknet|gerebelt|dried"],
+    ["Dill", "=dill|dillspitzen", "getrocknet|gerebelt|dried"],
     ["Schnittlauch", "schnittlauch|chives"],
-    ["Minze", "minze|=mint", "getrocknet|dried"],
-    ["Thymian", "thymian|thyme", "getrocknet|gerebelt|dried|=tl"],
+    ["Minze", "-minze|=mint", "getrocknet|dried"],
+    ["Thymian", "-thymian|thyme", "getrocknet|gerebelt|dried|=tl"],
     ["Rosmarin", "rosmarin|rosemary", "getrocknet|gerebelt|dried|=tl"],
-    ["Sahne", "sahne|=cream", "saure sahne|sour cream|sahnemeerrettich|=eis|ice cream|cream cheese"],
+    ["Sahne", "-sahne|=cream", "saure sahne|sour cream|-meerrettich|=eis|ice cream|cream cheese"],
     ["Schmand", "schmand|saure sahne|sour cream"],
     ["Crème fraîche", "crème fraîche|creme fraiche|crème fraiche"],
     ["Kokosmilch", "kokosmilch|coconut milk"],
-    ["Joghurt", "joghurt|jogurt|yoghurt|yogurt"],
-    ["Quark", "quark"],
+    ["Joghurt", "-joghurt|-jogurt|yoghurt|yogurt"],
+    ["Quark", "-quark"],
     ["Feta", "feta|hirtenkäse|schafskäse"],
     ["Ricotta", "ricotta"],
     ["Mascarpone", "mascarpone"],
     ["Buttermilch", "buttermilch|buttermilk"],
   ].map(([name, words, not = ""]) => ({ name, words: words.split("|"), not: not ? not.split("|") : [] }));
 
-  const hasWord = (text, words, list) => list.some((w) => w[0] === "=" ? words.includes(w.slice(1)) : text.includes(w));
+  const hasWord = (text, words, list) => list.some((w) =>
+    w[0] === "=" ? words.includes(w.slice(1))
+    : w[0] === "-" ? words.some((x) => x.includes(w.slice(1)))
+    : w.includes(" ") ? text.includes(w)
+    : words.some((x) => x.startsWith(w)));
 
   // The big-pack ingredients in a recipe, as a Set of BULK names. Cached per ingredient text.
   const bulkCache = new Map();
