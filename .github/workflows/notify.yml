@@ -1,0 +1,41 @@
+# Schmaus Haus push notifications: every 15 minutes, look at Firestore and send what's due
+# (morning summary, task reminders, shopping list notes). See "Push notifications" in README.md.
+#
+# Off until you switch it on: the job only runs when the repository variable NOTIFY_ON is "true"
+# (Settings → Secrets and variables → Actions → Variables). Without it every run is skipped
+# straight away, uses no minutes and sends nothing.
+name: Benachrichtigungen senden
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notify
+  cancel-in-progress: false
+
+jobs:
+  send:
+    if: vars.NOTIFY_ON == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: notify
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: notify
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: notify/package-lock.json
+      - run: npm ci --omit=dev --no-audit --no-fund
+      - run: node send.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

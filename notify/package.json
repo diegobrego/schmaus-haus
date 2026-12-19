@@ -1,0 +1,14 @@
+{
+  "name": "schmaus-haus-notify",
+  "private": true,
+  "description": "Sends the Schmaus Haus push notifications (run by .github/workflows/notify.yml).",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "send": "node send.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0"
+  }
+}

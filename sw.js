@@ -1,7 +1,7 @@
 // Schmaus Haus service worker: keeps the app shell on the phone so the installed app opens fast
 // and still opens without a connection. Live data (Firestore) and Google sign-in never go through
 // this cache: Firebase handles those itself, and Firestore keeps its own offline copy.
-const CACHE = "schmaus-haus-v2";
+const CACHE = "schmaus-haus-v3";
 const SHELL = [
   "./",
   "./index.html",
@@ -65,4 +65,37 @@ self.addEventListener("fetch", (event) => {
       return res;
     })),
   );
+});
+
+// ---------- push notifications ----------
+// Off unless someone switches them on in the app (Menü → Benachrichtigungen). The GitHub Actions job
+// (notify/send.mjs) sends data-only messages through Firebase Cloud Messaging; we show them here, so
+// they look the same on every phone. The text is already in the phone's language.
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch { payload = { data: { body: event.data?.text() } }; }
+  const d = payload.data || payload.notification || payload;
+  event.waitUntil(self.registration.showNotification(d.title || "Schmaus Haus", {
+    body: d.body || "",
+    tag: d.tag || undefined,
+    icon: "icons/icon-192.png",
+    badge: "icons/icon-192.png",
+    data: { url: d.url || "./#home" },
+  }));
+});
+
+// Tapping a notification opens the app on the right page (or brings the open app to the front).
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "./#home", self.registration.scope).href;
+  event.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of open) {
+      if (c.url.startsWith(self.registration.scope)) {
+        await c.focus();
+        return c.navigate ? c.navigate(url).catch(() => {}) : undefined;
+      }
+    }
+    return self.clients.openWindow(url);
+  })());
 });

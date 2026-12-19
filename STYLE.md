@@ -54,6 +54,7 @@ Rules:
 - Recipe cards look like folders: a coloured tab on top, cycling tomato → periwinkle → lime → sun.
 - Spacing steps: .25, .5, .75, 1, 1.25, 1.5 rem. Cards have about 1rem padding and .9rem gaps between them. Content is at most 760px wide.
 - Touch targets are at least 44×44px.
+- On/off settings use the switch (`input[role="switch"]` inside a `.switch-row`, as in the notifications dialog): grey when off, lime when on. Everything a person can switch on starts off.
 
 ## 5. Icons and illustrations
 
