@@ -954,10 +954,16 @@
   /* Settings: each choice is a row of pills, the picked one lime. */
   #settings-dialog .set-label { margin: 1rem 0 .4rem; font: 800 1rem/1.25 var(--display); }
   #settings-dialog .set-label small { display: block; font: 500 .85rem/1.3 var(--sans); color: var(--muted); }
-  .seg { display: flex; flex-wrap: wrap; gap: .4rem; }
-  .seg button { flex: 1 1 0; min-height: 44px; padding: .2rem .6rem; font-size: .9rem; white-space: nowrap; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .4rem; }
+  .seg button { min-height: 44px; padding: .2rem .4rem; font-size: .9rem; line-height: 1.15; }
   .seg button[aria-pressed="true"] { background: var(--lime); color: var(--on-accent); }
   #settings-dialog .set-notify { margin-top: 1.5rem; padding-top: 1rem; border-top: var(--stroke) dashed var(--line); }
+  #settings-dialog .set-account {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem;
+    margin: 1.25rem 0 0; padding-top: 1rem; border-top: var(--stroke) dashed var(--line); color: var(--muted); font-size: .85rem;
+  }
+  #settings-dialog .set-account b { color: var(--ink); overflow-wrap: anywhere; }
+  #settings-dialog .set-account button { min-height: 44px; padding: 0 .25rem; }
   #settings-dialog .set-notify h3 { margin: 0 0 .4rem; font: 800 1.1rem/1.25 var(--display); }
 
   /* People who switched animations off in their phone settings get a calm app. */
@@ -977,7 +983,6 @@
   <div class="right">
     <div id="userbox" hidden>
       <span id="useremail"></span>
-      <button id="signout" class="link" data-i18n="signOut">Sign out</button>
     </div>
     <button id="lang" class="link" type="button"></button>
     <button id="theme" class="link" type="button"></button>
@@ -1293,6 +1298,8 @@
       <p class="hint" data-i18n="notifyLate"></p>
     </fieldset>
     </div>
+    <p class="set-account"><span><span data-i18n="signedInAs">Angemeldet als</span> <b id="s-email"></b></span>
+      <button type="button" id="signout" class="link" data-i18n="signOut">Abmelden</button></p>
     <div class="actions">
       <button type="button" id="n-test" data-i18n="notifyTest">Probe zeigen</button>
       <button type="button" class="primary" id="n-done" data-i18n="notifyDone">Fertig</button>
@@ -1391,7 +1398,7 @@
   // German is the default. Every text the app shows must exist in both languages here.
   const STRINGS = {
     de: {
-      signOut: "Abmelden", tabBook: "📖 Kochbuch", tabList: "🛒 Einkaufsliste", loading: "Lädt…",
+      signedInAs: "Angemeldet als", signOut: "Abmelden", tabBook: "📖 Kochbuch", tabList: "🛒 Einkaufsliste", loading: "Lädt…",
       signedOut: "Unser Familienkochbuch. Melde dich an, um es zu öffnen.", signIn: "Mit Google anmelden",
       denied1: "Du bist angemeldet als", denied2: ", aber dieses Konto steht noch nicht auf der Gästeliste.",
       denied3: "Bitte die Person, die das Kochbuch verwaltet, dich hinzuzufügen, und lade die Seite dann neu.",
@@ -1558,7 +1565,7 @@
         "Vorrat & Konserven", "Gewürze & Backen", "Tiefkühl", "Süßes & Snacks", "Getränke", "Haushalt", "Pflege", "Sonstiges"],
     },
     en: {
-      signOut: "Sign out", tabBook: "📖 Cookbook", tabList: "🛒 Shopping list", loading: "Loading…",
+      signedInAs: "Signed in as", signOut: "Sign out", tabBook: "📖 Cookbook", tabList: "🛒 Shopping list", loading: "Loading…",
       signedOut: "Our family recipe book. Sign in to open it.", signIn: "Sign in with Google",
       denied1: "You're signed in as", denied2: ", but that account isn't on the guest list yet.",
       denied3: "Ask whoever runs the cookbook to add you, then reload this page.",
@@ -2311,7 +2318,7 @@
     $("lang").hidden = $("theme").hidden = !!user;
     if (!user) return show("signedout");
 
-    $("useremail").textContent = $("menu-email").textContent = user.email;
+    $("useremail").textContent = $("menu-email").textContent = $("s-email").textContent = user.email;
     show("loading");
 
     // Live view of the recipes collection. The security rules refuse this for anyone not on the list.
