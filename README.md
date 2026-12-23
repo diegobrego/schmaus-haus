@@ -21,10 +21,10 @@ The app lives at **https://schmaushaus.diegoschram.com**, served by Cloudflare (
 
 - `wrangler.jsonc` holds the Worker's name and the domain. Cloudflare creates the DNS entry and the certificate itself.
 - `.assetsignore` lists the only files that go online. If the app needs a new file or folder, add a line there, otherwise it stays off the website.
-- **Automatic updates:** in the [Cloudflare dashboard](https://dash.cloudflare.com/) open **Workers & Pages → schmaus-haus → Settings → Builds → Connect** and pick this repository and the branch `main`. Leave the build command empty and the deploy command as `npx wrangler deploy`. After that every merge to `main` goes online by itself.
+- **Automatic updates:** in the [Cloudflare dashboard](https://dash.cloudflare.com/) open **Workers & Pages → Create application → GitHub** and pick this repository. Name `schmaus-haus`, branch `main`, build command empty, deploy command `npx wrangler deploy`. After that every merge to `main` goes online by itself.
 - **By hand:** `npx wrangler deploy` in this folder.
 
-Visitors to the old GitHub Pages address are sent to the new one for as long as that page still exists. It disappears when the repository becomes private.
+The old GitHub Pages address stops working when the repository becomes private. An app installed from there has to be installed again from the new address.
 
 ## Install it as an app on your phone
 
