@@ -98,4 +98,5 @@ Schmaus Haus is a website with pages, not a phone app with a fixed tab bar, so i
 - [ ] Doodle icon in the two-colour line style
 - [ ] Looks right in light and dark mode, on a phone (390px) and on a computer
 - [ ] Works with reduced motion
+- [ ] Works in the demo (`?demo`), with sample data in `demoData()`
 - [ ] New page: entry in `PAGES` with category, name and description + a `HOME_CARDS` card (and a `CAL_SOURCES` entry if it has dates)

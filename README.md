@@ -44,6 +44,12 @@ python -m http.server 8000
 
 Then open http://localhost:8000. Double-clicking `index.html` doesn't work, because Google sign-in needs a real web address.
 
+## The demo for visitors
+
+People without an account can try the app: **Demo ausprobieren** on the sign-in screen, or directly at `https://yourname.github.io/<repository-name>/?demo`. It's the same app with a made-up household (Mia and Ben), in German and English.
+
+The demo never starts Firebase. `demoBackend()` in `index.html` stands in for it and keeps everything in the page's memory, so visitors can add, change and delete whatever they like without reading or touching your data. Reloading brings the sample data back. The sample data is in `demoData()`, its texts are the `demo…` entries in `STRINGS`. Push notifications are off in the demo. Importing a recipe from a link or photo works as in the real app (see "Scanning recipes" for the outside services it uses).
+
 ## Switching on the shopping list
 
 The shopping list uses a second collection, `shoppingItems`. Your rules only allow `recipes` so far, so add a block for it next to the recipes one in `firestore.rules`, using the **same condition** as your recipes block:
