@@ -1,10 +1,10 @@
 // Schmaus Haus service worker: keeps the app shell on the phone so the installed app opens fast
 // and still opens without a connection. Live data (Firestore) and Google sign-in never go through
 // this cache: Firebase handles those itself, and Firestore keeps its own offline copy.
-const CACHE = "schmaus-haus-v3";
+const CACHE = "schmaus-haus-v4";
+// The page is stored as "./" only: Cloudflare redirects index.html to "./", and browsers refuse a stored redirect.
 const SHELL = [
   "./",
-  "./index.html",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",
@@ -46,11 +46,11 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put("./index.html", copy));
+            caches.open(CACHE).then((c) => c.put("./", copy));
           }
           return res;
         })
-        .catch(() => caches.match("./index.html", { ignoreSearch: true })),
+        .catch(() => caches.match("./", { ignoreSearch: true })),
     );
     return;
   }

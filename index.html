@@ -17,6 +17,8 @@
 <meta name="apple-mobile-web-app-title" content="Schmaus Haus">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>
+  // The app moved here from GitHub Pages: send old bookmarks and installed apps to the new address, same page.
+  if (location.hostname === "diegobrego.github.io") location.replace("https://schmaushaus.diegoschram.com/" + location.hash);
   // Apply the saved theme before anything is drawn, so the page doesn't flash white.
   try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
   // The display size from Einstellungen (this device only): everything is sized in rem, so one root font size scales it all.

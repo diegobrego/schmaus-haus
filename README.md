@@ -13,15 +13,18 @@ A small recipe book. Only people on your list can see or edit the recipes.
 1. **Authentication → Sign-in method**: enable **Google**.
 2. **Firestore Database → Create database**: choose **production mode** and a location near you.
 3. **Firestore Database → Rules**: paste in `firestore.rules`, with your emails filled in, and click **Publish**.
-4. **Authentication → Settings → Authorized domains**: add the address the page will live at, such as `yourname.github.io` or your own domain. For testing on your computer, make sure `localhost` is in the list too.
+4. **Authentication → Settings → Authorized domains**: add the address the page lives at: `schmaushaus.diegoschram.com`. For testing on your computer, make sure `localhost` is in the list too.
 
-## Put it online with GitHub Pages
+## Put it online
 
-1. Create a new repository and upload `index.html`.
-2. Go to **Settings → Pages**, set **Source** to *Deploy from a branch*, pick `main` and `/ (root)`, and save.
-3. After a minute or so the cookbook is at `https://yourname.github.io/<repository-name>/`.
+The app lives at **https://schmaushaus.diegoschram.com**, served by Cloudflare (free plan) as the Worker `schmaus-haus`. The repository can be private: GitHub Pages isn't used.
 
-To use your own website instead, upload `index.html` anywhere on it and add the domain to Authorized domains (step 4 above).
+- `wrangler.jsonc` holds the Worker's name and the domain. Cloudflare creates the DNS entry and the certificate itself.
+- `.assetsignore` lists the only files that go online. If the app needs a new file or folder, add a line there, otherwise it stays off the website.
+- **Automatic updates:** in the [Cloudflare dashboard](https://dash.cloudflare.com/) open **Workers & Pages → schmaus-haus → Settings → Builds → Connect** and pick this repository and the branch `main`. Leave the build command empty and the deploy command as `npx wrangler deploy`. After that every merge to `main` goes online by itself.
+- **By hand:** `npx wrangler deploy` in this folder.
+
+Visitors to the old GitHub Pages address are sent to the new one for as long as that page still exists. It disappears when the repository becomes private.
 
 ## Install it as an app on your phone
 
@@ -32,7 +35,7 @@ Schmaus Haus is a web app (PWA): you can put it on your home screen and it opens
 
 The installed app keeps its own sign-in, so sign in with Google once more inside it.
 
-When you change the icons or the list of files in `sw.js`, bump the `CACHE` name in `sw.js` (e.g. `schmaus-haus-v2`) so phones pick up the new files. Changes to `index.html` show up on their own.
+When you change the icons or the list of files in `sw.js`, bump the `CACHE` name in `sw.js` (e.g. from `schmaus-haus-v4` to `schmaus-haus-v5`) so phones pick up the new files. Changes to `index.html` show up on their own.
 
 ## Try it on your computer
 
@@ -130,7 +133,7 @@ Schmaus Haus can send three kinds of notification to the phone, each with its ow
 
 **Everything is off by default.** Nothing is sent until (1) you do the one-time setup below and (2) someone opens **Einstellungen** (the slider button in the header, or **Menü → ⚙️ Einstellungen**) on their phone, switches on **Auf diesem Gerät**, allows notifications and then switches on the kinds they want. Each phone has its own settings, and switching the phone off deletes its entry again.
 
-How it works: the phone gets a token from Firebase Cloud Messaging and saves it with its choices in the Firestore collection `notifyDevices`. A GitHub Actions job (`.github/workflows/notify.yml`, code in `notify/`) runs every 15 minutes for free, checks what's due and sends it. So a message can arrive up to about 15 minutes late (GitHub sometimes runs scheduled jobs a bit late too). `sw.js` shows the messages and opens the right page when you tap one.
+How it works: the phone gets a token from Firebase Cloud Messaging and saves it with its choices in the Firestore collection `notifyDevices`. A GitHub Actions job (`.github/workflows/notify.yml`, code in `notify/`) runs every 15 minutes, checks what's due and sends it. So a message can arrive up to about 15 minutes late (GitHub sometimes runs scheduled jobs a bit late too). `sw.js` shows the messages and opens the right page when you tap one.
 
 On **iPhone** it only works in the installed app (Safari → Teilen → Zum Home-Bildschirm, iOS 16.4 or newer). On **Android** it works in Chrome, installed or not.
 
@@ -145,6 +148,7 @@ On **iPhone** it only works in the installed app (Safari → Teilen → Zum Home
 
 Good to know:
 
+- In a private repository GitHub's free plan includes about 2,000 job minutes a month. A run every 15 minutes is up to about 2,900 runs a month, so before you set `NOTIFY_ON`, change the `cron` line in `notify.yml` to `*/30 * * * *`. Messages can then arrive up to about 30 minutes late. While `NOTIFY_ON` isn't set, the job uses no minutes.
 - GitHub pauses scheduled jobs in a public repository after 60 days without any commit. If notifications stop after a quiet couple of months, open **Actions → Benachrichtigungen senden** and click **Enable workflow**.
 - If a phone uninstalls the app or blocks notifications, the job notices on its next message and removes that phone's entry.
 - Who a task belongs to comes from **Wer bist du?** in the dialog (Diego or Anna, from `PEOPLE` in `index.html`).
@@ -218,7 +222,7 @@ export default {
     const res = await fetch(target, { headers: { "user-agent": "Mozilla/5.0 (Schmaus Haus recipe import)" } });
     return new Response(await res.text(), {
       status: res.status,
-      headers: { "content-type": "text/html; charset=utf-8", "access-control-allow-origin": "https://yourname.github.io" },
+      headers: { "content-type": "text/html; charset=utf-8", "access-control-allow-origin": "https://schmaushaus.diegoschram.com" },
     });
   },
 };
