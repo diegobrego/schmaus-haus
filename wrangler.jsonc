@@ -1,0 +1,11 @@
+// Hosting: Cloudflare serves the files listed in .assetsignore at https://schmaushaus.diegoschram.com
+// (see "Put it online" in README.md). No build step and no server code, only static files.
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "schmaus-haus",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./" },
+  "routes": [{ "pattern": "schmaushaus.diegoschram.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

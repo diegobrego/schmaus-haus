@@ -1,0 +1,8 @@
+# What Cloudflare puts online: nothing except the files the app needs (same syntax as .gitignore).
+# A new file or folder the app loads needs a line here, otherwise it stays off the website.
+/*
+!/index.html
+!/manifest.webmanifest
+!/sw.js
+!/icons
+!/fonts

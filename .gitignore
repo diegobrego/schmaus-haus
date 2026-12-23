@@ -3,3 +3,6 @@ firestore.rules
 
 # Packages for the notification job (installed by the GitHub Actions run).
 node_modules/
+
+# Local cache of the Cloudflare command line tool.
+.wrangler/
