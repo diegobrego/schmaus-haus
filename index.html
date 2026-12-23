@@ -970,6 +970,21 @@
   #settings-dialog .set-account button { min-height: 44px; padding: 0 .25rem; }
   #settings-dialog .set-notify h3 { margin: 0 0 .4rem; font: 800 1.1rem/1.25 var(--display); }
 
+  /* Demo: the entry on the sign-in screen and the note on top of every demo page. */
+  .try-demo { margin: 2rem auto 0; padding-top: 1.25rem; max-width: 24rem; border-top: var(--stroke) dashed var(--line); }
+  .try-demo p { margin: 0 0 .75rem; }
+  #view-signedout .hint { margin: .9rem 0 0; color: var(--muted); font-size: .9rem; }
+  .try-demo button { min-height: 44px; }
+  #demo-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+    max-width: calc(760px - 2.5rem); margin: 1rem auto 0; padding: .6rem .6rem .6rem 1rem;
+    background: var(--soft-2); border: var(--stroke) solid var(--edge); border-radius: var(--radius);
+    font-size: .9rem; line-height: 1.35;
+  }
+  #demo-bar p { margin: 0; }
+  #demo-bar button { flex: none; min-height: 44px; }
+  @media (max-width: 800px) { #demo-bar { margin-inline: 1.25rem; } }
+
   /* People who switched animations off in their phone settings get a calm app. */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -998,6 +1013,12 @@
   <nav id="tabs" hidden></nav>
 </header>
 
+<!-- Only in the demo (?demo): says that nothing is saved, and leads to the sign-in screen. -->
+<div id="demo-bar" hidden>
+  <p><b data-i18n="demoTitle">Demo</b> <span data-i18n="demoNote"></span></p>
+  <button type="button" id="demo-signin" data-i18n="demoSignIn">Anmelden</button>
+</div>
+
 <main>
   <section id="view-loading" class="center"><span class="mascot hero"></span><span data-i18n="loading">Lädt…</span></section>
 
@@ -1005,12 +1026,21 @@
     <span class="mascot hero"></span>
     <p data-i18n="signedOut">Our family recipe book. Sign in to open it.</p>
     <button id="signin" class="primary" data-i18n="signIn">Sign in with Google</button>
+    <p class="hint" data-i18n="signInHint"></p>
+    <div class="try-demo">
+      <p data-i18n="demoIntro"></p>
+      <button type="button" class="demo-start" data-i18n="demoStart">Demo ausprobieren</button>
+    </div>
   </section>
 
   <section id="view-denied" class="center" hidden>
     <p><span data-i18n="denied1">You're signed in as</span> <strong id="denied-email"></strong><span data-i18n="denied2">, but that account isn't on the guest list yet.</span></p>
     <p data-i18n="denied3">Ask whoever runs the cookbook to add you, then reload this page.</p>
     <button id="denied-signout" data-i18n="otherAccount">Use a different account</button>
+    <div class="try-demo">
+      <p data-i18n="demoIntroDenied"></p>
+      <button type="button" class="demo-start" data-i18n="demoStart">Demo ausprobieren</button>
+    </div>
   </section>
 
   <section id="view-home" hidden>
@@ -1369,11 +1399,18 @@
 <div id="error" role="alert" hidden></div>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
-    from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-  import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, increment }
-    from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+  import * as firebaseApp from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import * as firebaseAuth from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+  import * as firebaseStore from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+  // The demo (index.html?demo) is for people without an account. It runs the same app on sample data that
+  // lives only in this page's memory: demoBackend() below stands in for Firebase, which is never started,
+  // so the demo can't read or change the real household data. Reloading starts it afresh.
+  const DEMO = new URLSearchParams(location.search).has("demo");
+  const { initializeApp, getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
+    initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, onSnapshot,
+    addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, increment,
+  } = DEMO ? demoBackend(demoData) : { ...firebaseApp, ...firebaseAuth, ...firebaseStore };
 
   // This config is not a secret: it only says which Firebase project to talk to.
   // Who may read or edit recipes is decided by the Firestore security rules (firestore.rules).
@@ -1402,6 +1439,23 @@
   // German is the default. Every text the app shows must exist in both languages here.
   const STRINGS = {
     de: {
+      demoTitle: "Demo:", demoNote: "Probier alles aus! Alles hier ist erfunden, und nichts wird gespeichert.",
+      demoSignIn: "Anmelden", demoStart: "🐭 Demo ausprobieren", demoExit: "Demo beenden", demoUser: "Mia (Demo)",
+      demoIntro: "Neu hier? Schau dich mit Beispieldaten um, ganz ohne Konto.",
+      demoIntroDenied: "Bis es so weit ist, kannst du dich in der Demo umsehen.",
+      signInHint: "Dein Google-Konto muss dafür auf der Gästeliste stehen.",
+      demoNotify: "In der Demo gibt es keine Benachrichtigungen. Angemeldet erinnert dich Schmaus Haus an Aufgaben, Geburtstage und neue Einkäufe.",
+      demoTodos: {
+        tax: ["Steuer erledigen", "Belege liegen im blauen Ordner"], dentist: ["Zahnarzttermin", "Versichertenkarte mitnehmen"],
+        plants: ["Pflanzen gießen", ""], tap: ["Wasserhahn im Bad reparieren", "Dichtung ist schon da"],
+        car: ["Auto zum TÜV bringen", ""], cellar: ["Keller aufräumen", "Zu zweit geht's schneller"], parcel: ["Paket abholen", ""],
+      },
+      demoBdays: { hilde: ["Oma Hilde", "Mag Pralinen und Krimis"], lena: ["Lena", "Schokokuchen!"], klaus: ["Onkel Klaus", ""], emil: ["Emil", "Wünscht sich einen Drachen"] },
+      demoWishes: {
+        pantry: ["Vorratsliste für den Keller", "Dann sehen wir beim Einkaufen, was noch da ist."],
+        photo: ["Fotos bei den Rezepten", ""], bug: ["Tippfehler im Kuchenrezept", ""],
+      },
+      demoPlanOwn: "Reste essen", demoPlanOut: "Pizza bestellen",
       signedInAs: "Angemeldet als", signOut: "Abmelden", tabBook: "📖 Kochbuch", tabList: "🛒 Einkaufsliste", loading: "Lädt…",
       signedOut: "Unser Familienkochbuch. Melde dich an, um es zu öffnen.", signIn: "Mit Google anmelden",
       denied1: "Du bist angemeldet als", denied2: ", aber dieses Konto steht noch nicht auf der Gästeliste.",
@@ -1569,6 +1623,23 @@
         "Vorrat & Konserven", "Gewürze & Backen", "Tiefkühl", "Süßes & Snacks", "Getränke", "Haushalt", "Pflege", "Sonstiges"],
     },
     en: {
+      demoTitle: "Demo:", demoNote: "Try everything! It's all made up, and nothing gets saved.",
+      demoSignIn: "Sign in", demoStart: "🐭 Try the demo", demoExit: "Leave the demo", demoUser: "Mia (demo)",
+      demoIntro: "New here? Have a look around with sample data, no account needed.",
+      demoIntroDenied: "Until then, you can have a look around the demo.",
+      signInHint: "Your Google account needs to be on the guest list.",
+      demoNotify: "There are no notifications in the demo. Once you're signed in, Schmaus Haus reminds you of tasks, birthdays and new shopping items.",
+      demoTodos: {
+        tax: ["Do the taxes", "Receipts are in the blue folder"], dentist: ["Dentist appointment", "Bring the insurance card"],
+        plants: ["Water the plants", ""], tap: ["Repair the bathroom tap", "We already have the seal"],
+        car: ["Take the car for its inspection", ""], cellar: ["Tidy up the cellar", "Quicker with two"], parcel: ["Pick up the parcel", ""],
+      },
+      demoBdays: { hilde: ["Grandma Hilde", "Likes chocolates and crime novels"], lena: ["Lena", "Chocolate cake!"], klaus: ["Uncle Klaus", ""], emil: ["Emil", "Wants a kite"] },
+      demoWishes: {
+        pantry: ["Pantry list for the cellar", "Then we can see what's left while shopping."],
+        photo: ["Photos for the recipes", ""], bug: ["Typo in the cake recipe", ""],
+      },
+      demoPlanOwn: "Eat leftovers", demoPlanOut: "Order pizza",
       signedInAs: "Signed in as", signOut: "Sign out", tabBook: "📖 Cookbook", tabList: "🛒 Shopping list", loading: "Loading…",
       signedOut: "Our family recipe book. Sign in to open it.", signIn: "Sign in with Google",
       denied1: "You're signed in as", denied2: ", but that account isn't on the guest list yet.",
@@ -1997,7 +2068,7 @@
     el("div", { className: "menu-account" }, el("span", { id: "menu-email" }),
       el("button", { type: "button", className: "link", id: "menu-install", hidden: true, textContent: t("installApp"), onclick: install }),
       el("button", { type: "button", className: "link", id: "menu-settings", textContent: t("settingsBtn"), onclick: () => openNotify() }),
-      el("button", { type: "button", className: "link", textContent: t("signOut"), onclick: () => signOut(auth) })));
+      el("button", { type: "button", className: "link", textContent: t(DEMO ? "demoExit" : "signOut"), onclick: () => signOut(auth) })));
   $("tabs").ariaLabel = t("navLabel");
   $("menu-btn").querySelector(".nav-icon").innerHTML = navIcon("menu");
 
@@ -2234,7 +2305,7 @@
   const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
     || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const canInstall = () => !isStandalone() && (!!window.installPrompt || isIos);
+  const canInstall = () => !DEMO && !isStandalone() && (!!window.installPrompt || isIos);
   function updateInstall() { $("menu-install").hidden = !canInstall(); }
   async function install() {
     if (window.installPrompt) {
@@ -2303,6 +2374,10 @@
   };
   $("signout").onclick = () => signOut(auth);
   $("denied-signout").onclick = () => signOut(auth);
+  for (const b of document.querySelectorAll(".demo-start")) b.onclick = () => location.assign("?demo");
+  $("demo-signin").onclick = () => signOut(auth);   // in the demo, "signing out" leads back to the sign-in screen
+  $("demo-bar").hidden = !DEMO;
+  if (DEMO) $("signout").textContent = t("demoExit");
 
   onAuthStateChanged(auth, (user) => {
     stopListening.forEach((stop) => stop());
@@ -4174,7 +4249,7 @@
   // "YYYY-MM-DD" (no time zone surprises) and the optional time as "HH:MM".
 
   // Who a task can be for. The id is what's stored; "both" means either of you.
-  const PEOPLE = [["diego", "Diego"], ["anna", "Anna"]];
+  const PEOPLE = DEMO ? [["mia", "Mia"], ["ben", "Ben"]] : [["diego", "Diego"], ["anna", "Anna"]];
   const KINDS = ["other", "appointment", "repair", "paperwork"];   // names in t("kinds"), same order
   // Words in a new task's title that pick its type, so most tasks need no extra tap.
   const KIND_WORDS = {
@@ -4215,7 +4290,8 @@
   const isToday = (task) => !task.done && task.due && daysUntil(task.due) === 0;
 
   let todoFilter = "all";
-  try { todoFilter = localStorage.getItem("todoFilter") || "all"; } catch {}
+  // The demo has other people, so it neither uses nor changes the remembered filter.
+  try { todoFilter = (!DEMO && localStorage.getItem("todoFilter")) || "all"; } catch {}
   const forFilter = (task) => todoFilter === "all" || task.who === todoFilter || task.who === "both" || !task.who;
 
   function renderTodos() {
@@ -4229,7 +4305,7 @@
     $("todo-filter").replaceChildren(...[["all", t("everyone")], ...PEOPLE].map(([id, name]) =>
       el("button", { type: "button", textContent: name, ariaPressed: String(todoFilter === id), onclick: () => {
         todoFilter = id;
-        try { localStorage.setItem("todoFilter", id); } catch {}
+        try { if (!DEMO) localStorage.setItem("todoFilter", id); } catch {}
         renderTodos();
       } })));
 
@@ -4688,7 +4764,7 @@
   // Every kind starts off; turning the phone on doesn't switch any of them on by itself.
   const NOTIFY_DEFAULTS = { morning: false, morningTime: "07:00", tasks: false, taskLead: 30, shopping: false };
   let notifyId = null;    // this phone's document id, kept in localStorage while it's switched on
-  try { notifyId = localStorage.getItem("notifyDevice"); } catch {}
+  try { if (!DEMO) notifyId = localStorage.getItem("notifyDevice"); } catch {}
   let notifyData = null;  // this phone's saved settings, or null while it's off
 
   for (const node of document.querySelectorAll("[data-icon]")) node.innerHTML = navIcon(node.dataset.icon);
@@ -4715,6 +4791,7 @@
 
   // Why this phone can't switch on (yet), or "" when it can.
   function notifyBlocker() {
+    if (DEMO) return t("demoNotify");
     if (!VAPID_KEY) return t("notifyNoSetup");
     if (!canPush()) return isIos && !isStandalone() ? t("notifyIos") : t("notifyUnsupported");
     if (Notification.permission === "denied") return t("notifyBlocked");
@@ -4735,7 +4812,7 @@
     $("n-lead").value = String(LEADS.includes(Number(d.taskLead)) ? d.taskLead : NOTIFY_DEFAULTS.taskLead);
     $("n-lead").disabled = !d.tasks;
     $("n-shopping").checked = !!d.shopping;
-    $("n-test").hidden = !canPush() || Notification.permission !== "granted";
+    $("n-test").hidden = DEMO || !canPush() || Notification.permission !== "granted";
   }
 
   // Einstellungen: the display size, theme and language (kept on this phone), then the notifications below.
@@ -4860,6 +4937,156 @@
     }
   }
   onAuthStateChanged(auth, (user) => { if (user) setTimeout(refreshNotify, 4000); else notifyData = null; });
+
+  // ---------- demo ----------
+  // Stands in for the Firebase functions the app uses, with everything in memory and no network.
+  // seed(stamp) returns { collection: { id: data } }; it's called once, when the first list is opened.
+  function demoBackend(seed) {
+    const stamp = (ms = Date.now()) => ({ toMillis: () => ms, toDate: () => new Date(ms) });
+    let data = null;
+    const watchers = [];
+    const docsOf = (col) => {
+      data ??= seed(stamp);
+      return (data[col] ??= {});
+    };
+    const snapshot = (col) => ({ docs: Object.entries(docsOf(col)).map(([id, d]) => ({ id, data: () => ({ ...d }) })) });
+    const tell = (col) => watchers.filter((w) => w.col === col).forEach((w) => w.next(snapshot(col)));
+    // increment(n) is the only value that depends on what was there before.
+    class Plus { constructor(n) { this.n = n; } }
+    const write = ({ col, id }, change, merge) => {
+      const old = docsOf(col)[id], next = merge ? { ...old } : {};
+      for (const [k, v] of Object.entries(change)) next[k] = v instanceof Plus ? (merge && old?.[k] || 0) + v.n : v;
+      docsOf(col)[id] = next;
+    };
+    const user = { uid: "demo", displayName: "Mia", get email() { return t("demoUser"); } };
+    const api = {
+      initializeApp: () => ({}),
+      getAuth: () => ({ currentUser: user }),
+      GoogleAuthProvider: class {},
+      signInWithPopup: async () => {},
+      signOut: async () => location.assign(location.pathname),
+      onAuthStateChanged: (auth, next) => { queueMicrotask(() => next(user)); return () => {}; },
+      initializeFirestore: () => ({}),
+      persistentLocalCache: () => ({}),
+      persistentMultipleTabManager: () => ({}),
+      collection: (db, col) => ({ col }),
+      doc: (parent, a, b) => (b === undefined ? { col: parent.col, id: a } : { col: a, id: b }),
+      getDoc: async (ref) => {
+        const d = docsOf(ref.col)[ref.id];
+        return { ref, id: ref.id, exists: () => !!d, data: () => d && { ...d } };
+      },
+      onSnapshot: (ref, next) => {
+        const w = { col: ref.col, next };
+        watchers.push(w);
+        queueMicrotask(() => watchers.includes(w) && next(snapshot(ref.col)));
+        return () => { const i = watchers.indexOf(w); if (i >= 0) watchers.splice(i, 1); };
+      },
+      setDoc: async (ref, d, opts) => { write(ref, d, opts?.merge); tell(ref.col); },
+      updateDoc: async (ref, d) => { write(ref, d, true); tell(ref.col); },
+      deleteDoc: async (ref) => { delete docsOf(ref.col)[ref.id]; tell(ref.col); },
+      addDoc: async (parent, d) => {
+        const ref = { col: parent.col, id: "neu-" + Math.random().toString(36).slice(2, 12) };
+        write(ref, d);
+        tell(ref.col);
+        return ref;
+      },
+      writeBatch: () => {
+        const jobs = [], cols = new Set();
+        const add = (ref, job) => { cols.add(ref.col); jobs.push(job); };
+        return {
+          set: (ref, d, opts) => add(ref, () => write(ref, d, opts?.merge)),
+          delete: (ref) => add(ref, () => { delete docsOf(ref.col)[ref.id]; }),
+          commit: async () => { jobs.forEach((job) => job()); cols.forEach(tell); },
+        };
+      },
+      serverTimestamp: () => stamp(),
+      increment: (n) => new Plus(n),
+    };
+    return api;
+  }
+
+  // The made-up household of Mia and Ben. Dates are counted from today, so the demo always looks lived in.
+  // Recipes and shopping items are German in both languages, like in the real app; the rest is in STRINGS (demo…).
+  function demoData(stamp) {
+    const now = new Date();
+    const day = (n) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+    const ago = (days) => stamp(Date.now() - days * 864e5);
+    const text = (...rows) => rows.join("\n");
+
+    const recipe = (title, category, servings, time, tags, ingredients, steps, more = {}) => ({
+      title, category, servings, time, tags, ingredients, steps, notes: "", url: "", favourite: false,
+      createdBy: "Mia", createdAt: ago(60), updatedBy: "Mia", updatedAt: ago(20), ...more });
+    const recipes = {
+      linsensuppe: recipe("Linsensuppe", "Suppen", "4", "45 min", ["Suppe", "Vegetarisch"],
+        text("250 g Linsen", "3 Karotten", "1/4 Sellerie", "1 Zwiebel", "1 l Gemüsebrühe", "2 EL Olivenöl", "Gewürze:", "1 TL Kreuzkümmel", "Salz", "Pfeffer"),
+        text("Karotten, Sellerie und Zwiebel klein würfeln.", "Alles im Olivenöl fünf Minuten anbraten, den Kreuzkümmel kurz mitrösten.",
+          "Linsen und Brühe dazugeben und 30 Minuten leise köcheln lassen.", "Mit Salz und Pfeffer abschmecken."),
+        { favourite: true, notes: "Schmeckt am nächsten Tag noch besser." }),
+      bolognese: recipe("Spaghetti Bolognese", "Hauptgerichte", "4", "1 h", ["Pasta"],
+        text("500 g Spaghetti", "Sauce:", "500 g Hackfleisch", "2 Karotten", "1/4 Sellerie", "1 Zwiebel", "2 Zehen Knoblauch", "800 g passierte Tomaten", "2 EL Olivenöl", "Zum Bestreuen:", "80 g Parmesan"),
+        text("Gemüse fein würfeln und im Olivenöl anbraten.", "Hackfleisch dazugeben und krümelig braten.",
+          "Passierte Tomaten zugeben und 40 Minuten bei kleiner Hitze köcheln.", "Spaghetti kochen und mit Sauce und Parmesan servieren."),
+        { favourite: true, createdBy: "Ben", updatedBy: "Ben" }),
+      ofengemuese: recipe("Ofengemüse mit Feta", "Hauptgerichte", "2", "40 min", ["Vegetarisch", "Schnell"],
+        text("3 Karotten", "2 rote Paprika", "500 g Kartoffeln", "200 g Feta", "3 EL Olivenöl", "1 TL Rosmarin"),
+        text("Ofen auf 200 °C vorheizen.", "Gemüse in Stücke schneiden und mit Olivenöl und Rosmarin mischen.", "25 Minuten backen.", "Feta darüberbröseln und noch 5 Minuten backen.")),
+      salat: recipe("Griechischer Salat", "Salate", "2", "15 min", ["Salat", "Vegetarisch", "Schnell"],
+        text("4 Tomaten", "1 Gurke", "1 rote Paprika", "1 Zwiebel", "200 g Feta", "100 g Oliven", "3 EL Olivenöl"),
+        text("Gemüse in grobe Stücke schneiden.", "Mit Oliven und Olivenöl mischen.", "Feta in Würfeln darübergeben.")),
+      curry: recipe("Gemüsecurry", "Hauptgerichte", "3", "30 min", ["Vegetarisch"],
+        text("1 Dose Kokosmilch", "2 rote Paprika", "2 Karotten", "200 g Brokkoli", "2 EL Currypaste", "250 g Reis"),
+        text("Reis kochen.", "Currypaste kurz anrösten und mit der Kokosmilch ablöschen.", "Gemüse dazugeben und 12 Minuten garen.", "Mit dem Reis servieren."),
+        { createdBy: "Ben" }),
+      pfannkuchen: recipe("Pfannkuchen", "Frühstück", "2", "20 min", ["Frühstück", "Schnell"],
+        text("250 g Mehl", "500 ml Milch", "3 Eier", "1 Prise Salz", "Butter"),
+        text("Alles bis auf die Butter zu einem glatten Teig rühren.", "Zehn Minuten ruhen lassen.", "In etwas Butter goldbraun ausbacken."),
+        { favourite: true }),
+      apfelkuchen: recipe("Omas Apfelkuchen", "Backen", "12", "1 h 15 min", ["Kuchen"],
+        text("Teig:", "200 g Butter", "200 g Zucker", "3 Eier", "300 g Mehl", "1 Päckchen Backpulver", "Belag:", "5 Äpfel", "1 TL Zimt"),
+        text("Ofen auf 180 °C vorheizen.", "Butter, Zucker und Eier schaumig rühren, dann Mehl und Backpulver unterheben.", "Teig in die Form geben, Apfelspalten darauflegen und mit Zimt bestreuen.", "50 Minuten backen."),
+        { notes: "Am besten noch lauwarm mit Sahne." }),
+    };
+
+    // [name, details, on the list?, how often bought, recipe]
+    const shoppingItems = Object.fromEntries([
+      ["Milch", "2 l", true, 14], ["Äpfel", "1 kg", true, 9], ["Brot", "", true, 12], ["Kaffee", "", true, 6],
+      ["Linsen", "250 g", true, 3, "Linsensuppe"], ["Karotten", "3 Stück", true, 7, "Linsensuppe"], ["Spülmittel", "", true, 2],
+      ["Butter", "", false, 11], ["Eier", "10 Stück", false, 10], ["Bananen", "", false, 8], ["Joghurt", "", false, 6],
+      ["Tomaten", "", false, 7], ["Käse", "", false, 5], ["Nudeln", "", false, 4],
+    ].map(([name, spec, open, count, from], i) => [idOf(name), {
+      name, spec, aisle: lookup(name)?.aisle ?? OTHER_AISLE, done: !open, count, recipe: from || null,
+      addedBy: i % 2 ? "Ben" : "Mia", addedAt: ago(open ? 1 : 6), ...(!open && { doneAt: ago(2 + i / 10) }) }]));
+
+    const mealPlan = Object.fromEntries([[-2, "curry"], [-1, "pfannkuchen"], [0, "bolognese"], [1, "linsensuppe"],
+      [2, null, t("demoPlanOwn")], [3, "ofengemuese"], [5, null, t("demoPlanOut")], [6, "salat"]].map(([n, id, own]) => {
+      const date = ymd(day(n));
+      return [`${date}_dinner`, { date, slot: "dinner", recipeId: id, title: own || recipes[id].title,
+        addedBy: n % 2 ? "Ben" : "Mia", addedAt: ago(3) }];
+    }));
+
+    const todos = Object.fromEntries([["tax", "paperwork", -2, null, "mia"], ["plants", "other", 0, null, "both"],
+      ["dentist", "appointment", 1, "15:30", "ben"], ["tap", "repair", 4, null, "ben"], ["car", "appointment", 16, "09:00", "mia"],
+      ["cellar", "other", null, null, "both"], ["parcel", "other", -1, null, "mia", true]].map(([id, kind, due, time, who, done = false], i) => {
+      const [title, note] = t("demoTodos")[id];
+      return [id, { title, note, kind, due: due === null ? null : ymd(day(due)), time, who, done, doneAt: done ? ago(1) : null,
+        createdBy: i % 2 ? "Ben" : "Mia", createdAt: ago(8 - i) }];
+    }));
+
+    const birthdays = Object.fromEntries([["lena", 3, 9], ["hilde", 18, 80], ["klaus", 75, null], ["emil", 160, 6]].map(([id, n, turns]) => {
+      const [name, note] = t("demoBdays")[id], d = day(n);
+      return [id, { name, note, day: d.getDate(), month: d.getMonth() + 1, year: turns && d.getFullYear() - turns,
+        createdBy: "Mia", createdAt: ago(40) }];
+    }));
+
+    const feedback = Object.fromEntries([["pantry", "wish", "Ben", 2], ["photo", "idea", "Mia", 5], ["bug", "bug", "Ben", 12, true]]
+      .map(([id, kind, by, days, done = false]) => {
+        const [title, more] = t("demoWishes")[id];
+        return [id, { title, text: more, kind, done, createdBy: by, createdAt: ago(days),
+          doneBy: done ? "Mia" : null, doneAt: done ? ago(days - 2) : null }];
+      }));
+
+    return { recipes, shoppingItems, mealPlan, todos, birthdays, feedback };
+  }
 </script>
 </body>
 </html>
