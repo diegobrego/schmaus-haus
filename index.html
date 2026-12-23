@@ -1455,7 +1455,7 @@
       navLabel: "Hauptmenü", menu: "Menü", navHome: "Start", navBook: "Kochbuch", navPlan: "Wochenplan", navList: "Einkaufsliste", navTodo: "Aufgaben", navBday: "Geburtstage",
       navHomeDesc: "Alles auf einen Blick", navBookDesc: "Unsere Rezepte und Favoriten", navPlanDesc: "Was kochen wir diese Woche?",
       navListDesc: "Was wir noch kaufen müssen", navTodoDesc: "Termine, Reparaturen, Papierkram",
-      catCook: "Kochen", catCookDesc: "Rezepte, Wochenplan, Einkauf", catHouse: "Haushalt", catHouseDesc: "Aufgaben, Termine, Geburtstage",
+      catCook: "Kochen", catCookDesc: "Einkauf, Rezepte, Wochenplan", catHouse: "Haushalt", catHouseDesc: "Aufgaben, Termine, Geburtstage",
       calTitle: "Die nächsten Tage", calToday: "Heute", calTomorrow: "Morgen", calAll: "Alle Aufgaben →",
       calCount: (n) => n ? `${n} ${n === 1 ? "Eintrag" : "Einträge"}` : "frei",
       calFree: "Noch nichts vor. Schön! 🌿", calFreeToday: "Heute steht nichts an. Füße hoch! 🎉",
@@ -1622,7 +1622,7 @@
       navLabel: "Main menu", menu: "Menu", navHome: "Home", navBook: "Cookbook", navPlan: "Meal plan", navList: "Shopping list", navTodo: "To-dos", navBday: "Birthdays",
       navHomeDesc: "Everything at a glance", navBookDesc: "Our recipes and favourites", navPlanDesc: "What are we cooking this week?",
       navListDesc: "What we still need to buy", navTodoDesc: "Appointments, repairs, paperwork",
-      catCook: "Cooking", catCookDesc: "Recipes, meal plan, shopping", catHouse: "Household", catHouseDesc: "To-dos, appointments, birthdays",
+      catCook: "Cooking", catCookDesc: "Shopping, recipes, meal plan", catHouse: "Household", catHouseDesc: "To-dos, appointments, birthdays",
       calTitle: "The next few days", calToday: "Today", calTomorrow: "Tomorrow", calAll: "All to-dos →",
       calCount: (n) => n ? `${n} ${n === 1 ? "entry" : "entries"}` : "free",
       calFree: "Nothing on yet. Lovely! 🌿", calFreeToday: "Nothing on today. Feet up! 🎉",
@@ -1975,9 +1975,9 @@
   // and a card in HOME_CARDS. Pages without a category (Start) sit on their own at the top.
   const PAGES = [
     { id: "home", icon: "home" },
+    { id: "list", icon: "list", cat: "cook", count: "list-count" },
     { id: "book", icon: "book", cat: "cook" },
     { id: "plan", icon: "plan", cat: "cook" },
-    { id: "list", icon: "list", cat: "cook", count: "list-count" },
     { id: "todo", icon: "todo", cat: "house", count: "todo-count" },
     { id: "bday", icon: "bday", cat: "house", count: "bday-count" },
     { id: "feedback", icon: "feedback", cat: "app", count: "fb-count" },
